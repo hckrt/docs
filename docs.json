@@ -83,54 +83,73 @@
       },
       {
         "tab": "API Reference",
-        "groups": [
+        "versions": [
           {
-            "group": "Overview",
-            "pages": [
-              "api/overview",
-              "api/authentication"
-            ]
-          },
-          {
-            "group": "Sites",
-            "pages": [
-              "api/sites/list",
-              "api/sites/create",
-              "api/sites/get",
-              "api/sites/enable",
-              "api/sites/disable",
-              "api/sites/hackers",
-              "api/sites/blocklist",
-              "api/sites/openapi-schema"
-            ]
-          },
-          {
-            "group": "Projects",
-            "pages": [
-              "api/projects/list",
-              "api/projects/create",
-              "api/projects/update"
-            ],
-            "tag": "deprecated"
-          },
-          {
-            "group": "Analytics",
-            "pages": [
-              "api/analytics/traffic",
-              "api/analytics/waf"
-            ]
-          },
-          {
-            "group": "Account & Org",
-            "pages": [
-              "api/account",
-              "api/organization",
-              "api/billing"
+            "version": "v2",
+            "default": true,
+            "tag": "Latest",
+            "openapi": "https://api-admin.hackgate.io/swagger/v2/swagger.json",
+            "groups": [
+              {
+                "group": "Overview",
+                "pages": [
+                  "api/overview",
+                  "api/authentication"
+                ]
+              },
+              {
+                "group": "Sites",
+                "pages": [
+                  "api/sites/list",
+                  "api/sites/create",
+                  "api/sites/get",
+                  "api/sites/enable",
+                  "api/sites/disable",
+                  "api/sites/hackers",
+                  "api/sites/blocklist",
+                  "api/sites/openapi-schema"
+                ]
+              },
+              {
+                "group": "Projects",
+                "pages": [
+                  "api/projects/list",
+                  "api/projects/create",
+                  "api/projects/update"
+                ],
+                "tag": "deprecated"
+              },
+              {
+                "group": "Analytics",
+                "pages": [
+                  "api/analytics/traffic",
+                  "api/analytics/waf"
+                ]
+              },
+              {
+                "group": "Account & Org",
+                "pages": [
+                  "api/account",
+                  "api/organization",
+                  "api/billing"
+                ]
+              }
             ]
           }
         ],
-        "openapi": "https://api-admin.hackgate.io/swagger/v2/swagger.json",
         "icon": "code"
+      },
+      {
+        "tab": "Changelog",
+        "groups": [
+          {
+            "group": "Changelog",
+            "pages": [
+              "changelog"
+            ]
+          }
+        ],
+        "icon": "newspaper"
       }
     ]
   }
