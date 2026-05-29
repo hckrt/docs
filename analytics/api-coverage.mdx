@@ -52,8 +52,8 @@ API coverage lets you measure how thoroughly researchers have tested your API. U
 
     A `count` of `0` means the endpoint was not tested during the selected period.
   </Step>
-  <Step title="Retrieve the schema with your hackgatedName as the host">
-    Fetch the stored schema at any time. HackGATE returns the original document with the `host` field replaced by your hackgatedName, so researchers can import it directly into their tools.
+  <Step title="Retrieve the schema with your site ID">
+    Fetch the stored schema at any time. HackGATE returns the original document with the `siteId` field, so researchers can import it directly into their tools.
 
     ```bash
     curl https://api-admin.hackgate.io/api/sites/getAPIdefinition/SITE_ID \
