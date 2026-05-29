@@ -13,7 +13,7 @@ API coverage lets you measure how thoroughly researchers have tested your API. U
     curl -X POST https://api-admin.hackgate.io/api/sites/uploadOpenAPISchema \
       -H "Authorization: Bearer <token>" \
       -F "siteId=SITE_ID" \
-      -F "file=@openapi.json"
+      -F "file=@juiceshop-openapi.yaml"
     ```
 
     Accepted file formats: `.json`, `.yaml`, `.yml`
@@ -22,9 +22,14 @@ API coverage lets you measure how thoroughly researchers have tested your API. U
 
     ```json
     {
-      "message": "File uploaded successfully",
-      "fileName": "openapi.json",
-      "url": "..."
+    "id": "...",
+    "siteId": "...",
+    "version": 1,
+    "uploadedAt": "2026-05-29T20:51:12.0417014Z",
+    "originalFileName": "juiceshop-openapi.yaml",
+    "contentType": "application/x-yaml",
+    "fileSizeBytes": 17344,
+    "isActive": true
     }
     ```
 
@@ -53,7 +58,7 @@ API coverage lets you measure how thoroughly researchers have tested your API. U
     A `count` of `0` means the endpoint was not tested during the selected period.
   </Step>
   <Step title="Retrieve the schema with your site ID">
-    Fetch the stored schema at any time. HackGATE returns the original document with the `siteId` field, so researchers can import it directly into their tools.
+    Fetch the stored schema at any time. HackGATE returns the original document with the `SITE_ID` field, so researchers can import it directly into their tools.
 
     ```bash
     curl https://api-admin.hackgate.io/api/sites/getAPIdefinition/SITE_ID \
