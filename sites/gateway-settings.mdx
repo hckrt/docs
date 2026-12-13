@@ -1,0 +1,32 @@
+---
+title: "Configure your reverse proxy"
+description: "Set up origin authentication, request headers, and response rewrites for a HackGATE web instance."
+---
+
+In the Admin Center, open **Web instances** and select your site. Use **Gateway configuration** for settings that affect requests to your origin and **Advanced features** for rewrite settings. Some controls are listed under the **Enterprise plan** section.
+
+## Send headers to your origin
+
+| Setting | What it does |
+|---|---|
+| **Website basic authentication** | Sends a Basic `Authorization` header to an origin that requires a username and password. |
+| **Custom request header** | Sends one fixed header name and value to the origin. |
+| **Static User-Agent** | Overrides the `User-Agent` sent to the origin. |
+| **Advanced origin rewrite** | Sets a custom `Origin` header. Enter an HTTP or HTTPS origin with no path, query, fragment, or credentials. |
+
+Use either **Website basic authentication** or a custom `Authorization` header. The API rejects attempts to enable both. Configure `Origin` and `User-Agent` with their dedicated controls.
+
+**Testing credentials** in **Testing setup** are separate. Use that field to share test account details with researchers. See [Testing credentials and instructions](/sites/credentials-instructions).
+
+Use **Configure** beside each setting to open its form. Set the value and save. To remove an override, switch it off and save again. After saving, check a normal request to an authorized test page to confirm the origin receives the expected configuration.
+
+## Rewrite redirects and response content
+
+- **Extra domain redirections** replaces additional hostnames in redirects and response bodies with the HackGATE hostname. Enter the hostnames you want the gateway to rewrite.
+- **Replace content** applies case-sensitive literal text replacements to supported response bodies and redirect URLs. Rules run in the displayed order. Use an empty replacement to remove matched text.
+
+For example, use an extra domain redirection when the application redirects to a second application hostname that should appear under the gateway hostname. Use a content replacement when you want to change a literal string in the test environment. Review the saved rule order if one replacement can affect text matched by another.
+
+After saving, verify that the gateway URL still serves the expected pages and redirects for your test environment.
+
+See the [gateway settings API](/api/sites/gateway-settings) to manage these settings programmatically.

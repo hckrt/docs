@@ -1,0 +1,107 @@
+---
+title: "API coverage and traffic details"
+description: "Query request counts for the active API definition or look up traffic for a specific path."
+---
+
+Use an [organization-scoped Bearer token](/api/authentication). For both endpoints, set `url` to the site's `hackgatedName` and set `gte` and `lte` to the start and end of the time range.
+
+## Get coverage for the active definition
+
+`GET /api/analytics/api-coverage` returns a row with `path`, `method`, and `count` for each operation in the [active API definition](/api/sites/openapi-schema), including operations with no matching requests. It returns `404` if the site or its active definition cannot be found.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/api-coverage \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+Example response:
+
+```json
+[
+  { "path": "/users/{id}", "method": "GET", "count": 42 },
+  { "path": "/users/{id}", "method": "DELETE", "count": 0 },
+  { "path": "/orders", "method": "POST", "count": 17 }
+]
+```
+
+`path` is the OpenAPI path template. `method` identifies the operation on that path. `count` is the number of matching requests observed within the requested time range. A zero count indicates a coverage gap for that operation in the selected range.
+
+## Get matching traffic
+
+`GET /api/analytics/api-coverage/details` also requires `path` and `method`. By default, the path and method must identify an operation in the active definition. Use `custom=true` to search an exact path or full URL on the selected site without a definition. Use `page` and `pageSize` to page through results. The default page size is 100 and the maximum is 200.
+
+| Parameter | Behavior |
+|---|---|
+| `path` | Use the OpenAPI template in defined-operation mode. In custom mode, give a concrete path or a URL on the selected site. The endpoint ignores the query string when matching the path. |
+| `method` | Use an HTTP method such as `GET`. In custom mode, use `ANY` to include all methods. |
+| `custom` | Defaults to `false`. Set it to `true` for an exact-path lookup. |
+| `page` | Starts at `1`. |
+| `pageSize` | Number of events returned per page, from 1 to 200. |
+
+<Tabs>
+  <Tab title="Defined operation">
+
+Use the path template exactly as it appears in the active definition and pass the operation's HTTP method to retrieve its matching traffic.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/api-coverage/details \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "path=/users/{id}" \
+  --data-urlencode "method=GET" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+  </Tab>
+  <Tab title="Exact path">
+
+Set `custom=true` to investigate a concrete path. Use `method=ANY` to include all HTTP methods for that path.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/api-coverage/details \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "path=/users/42" \
+  --data-urlencode "method=ANY" \
+  --data-urlencode "custom=true" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "page=1" \
+  --data-urlencode "pageSize=25"
+```
+
+  </Tab>
+</Tabs>
+
+| Response field | Meaning |
+|---|---|
+| `path`, `method` | The path and method used for the query. |
+| `totalRequests`, `uniqueHackers` | Totals across the selected range. |
+| `firstSeen`, `lastSeen` | Timestamps of the earliest and latest matching events when available. |
+| `page`, `pageSize` | Pagination for request events. |
+| `hackers` | Researcher summaries with `hacker`, `requestCount`, and `lastSeen`. |
+| `events` | Requests for the requested page. Event fields include `id`, `hacker`, `timestamp`, `path`, `method`, `statusCode`, `sourceIp`, `userAgent`, and `durationMs`. |
+
+A custom URL on a different host returns `400 Bad Request`. In defined-operation mode, an absent active definition or missing operation returns `404 Not Found`. If no requests match, check the selected site, date range, path, and method before interpreting the result.
+
+<Note>
+  The Admin Center loads the latest 100 matching requests for its details drawer and exports that response with **Download JSON**. Use API pagination to retrieve more events. The request total covers the full range.
+</Note>
+
+## Retrieve Web spider results
+
+| Purpose | Endpoint |
+|---|---|
+| List runs for a site | `GET /api/sites/{siteId}/spider-runs`. Pass `page` to page through history. Results are newest first, with up to 20 runs per page. Read `items` and `hasMore` from the response. |
+| Read a saved run | `GET /api/sites/{siteId}/spider-runs/{runId}`. Returns the run summary and discovered `paths`. |
+
+The run summary includes the origin, status, timestamps, `stopReason`, and `pathCount`. Path records identify the path, its discovery sources, whether it is a pattern, and an HTTP status when available.
+
+```bash
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/spider-runs/RUN_ID \
+  -H "Authorization: Bearer <token>"
+```

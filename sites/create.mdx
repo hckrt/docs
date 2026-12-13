@@ -32,15 +32,19 @@ The `hackgatedName` is derived automatically from your origin URL:
 
 For example, if your origin is `https://www.example.com` and your organization slug is `myorg`, your proxy subdomain will be `www-myorg.hackgate.net`.
 
+To choose the first part of the gateway hostname, enter a **HackGATE URL prefix (optional)** when you add a web application. The organization suffix still applies.
+
 ## Create a site
 
-Send a `POST` request to `/api/sites` with your origin URL:
+In the Admin Center, go to **Web instances** and add a web application. Fill in **Application URL**, review the gateway URL, and submit the form.
+
+To create a site through the API, send `POST /api/sites` with the origin URL and an optional `customNamePrefix`:
 
 ```bash
 curl -X POST https://api-admin.hackgate.io/api/sites \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"originName": "https://www.example.com"}'
+  -d '{"originName": "https://www.example.com", "customNamePrefix": "www"}'
 ```
 
 ### Response
@@ -60,11 +64,4 @@ The response contains the site `id` you will use in all subsequent API calls for
 
 ## After creation
 
-Once you submit the request:
-
-1. All organization members receive an email confirming the site was created.
-2. `isDeploymentProgress` is `true` while HackGATE provisions the proxy infrastructure.
-3. Deployment completes in approximately 4 minutes. Members receive a second email when the site is live.
-4. The site becomes active and researchers can connect via the `hackgatedName` subdomain.
-
-You cannot enable or disable a site while `isDeploymentProgress` is `true`.
+Check the site's status in **Web instances**. If you use the API, read the site with `GET /api/sites/{id}` and check that `isDeploymentProgress` is `false` and `isActive` is `true`. Share the gateway URL after the site is ready and you have configured researcher access.

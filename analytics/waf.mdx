@@ -1,73 +1,85 @@
 ---
-title: "Review WAF alerts and attack types in HackGATE"
-description: "HackGATE's ModSecurity WAF captures attack attempts on your test environment. Review triggered rules, attack categories, and timelines via the API."
+title: "Review WAF activity"
+description: "Review triggered WAF rules, attack categories, and events over time for HackGATE web instances."
 ---
 
-HackGATE includes a ModSecurity WAF that inspects all proxied requests in real time. When a request matches a security rule, the event is logged with the rule message, attack category, and timestamp. Use the WAF analytics endpoints to review what researchers are testing and which attack types are most prevalent.
+Open **Visibility**, select **Reverse proxy sites**, and choose a site and time range. Review ModSecurity events to see which rules matched and when they fired. Compare them with [traffic analytics](/analytics/traffic) to put the event counts in the context of overall request volume.
 
 <Note>
-  WAF events are separate from traffic analytics — they capture rule violations, not all requests.
+  Treat these counts as rule matches. A request can generate more than one event. Correlate matches with engagement evidence to determine the outcome of the request and whether it exposed a vulnerability.
 </Note>
 
-## Attack types detected
+## Review WAF results
 
-HackGATE classifies WAF events into the following attack categories:
+<Tabs>
+  <Tab title="Rule messages">
 
-| Category | Description |
-| --- | --- |
-| SQL Injection (SQLi) | Attempts to manipulate database queries |
-| Cross-Site Scripting (XSS) | Injection of client-side scripts |
-| Local File Inclusion (LFI) | Attempts to read files from the server filesystem |
-| Remote Code Execution (RCE) | Attempts to execute arbitrary commands on the server |
-| PHP Injection | Injection of PHP code into request parameters |
-| Remote File Inclusion (RFI) | Attempts to load external files into the application |
-
-## Authentication and parameters
-
-All WAF endpoints require a Bearer token in the `Authorization` header. Each endpoint accepts the same query parameters:
-
-| Parameter | Description |
-| --- | --- |
-| `url` | Your hackgatedName (e.g. `www-myorg.hackgate.net`) |
-| `gte` | Start of the time range as an ISO 8601 date string |
-| `lte` | End of the time range as an ISO 8601 date string |
-
-## WAF rule messages
-
-Returns the top 2,500 triggered ModSecurity rule messages ordered by frequency. Use this to identify the most commonly matched rules and the specific payloads researchers are sending.
+Use **OWASP TOP 10 Attacks (Top WAF Messages)** to review the individual rule messages ranked by frequency. Sort the **Count** column to see which messages recur. **Download JSON** saves the API response for your selected site and range.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFMessages?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/messages \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
 
-## Attack type breakdown
+  </Tab>
+  <Tab title="Attack types">
 
-Returns the total event count per attack category for the selected period.
+Use **WAF attack types** to compare event counts by category. For example, a high count in one category can help you choose which rule messages and time windows to review next. **Download JSON** saves the category buckets with their labels and counts.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFAttackTypes?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/attack-types \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
 
-<Tip>
-  WAF data helps you understand which attack categories researchers are focusing on, so you can prioritize fixes.
-</Tip>
+  </Tab>
+  <Tab title="Rule timeline">
 
-## Attack timeline (12-hour buckets)
+Use **WAF rules timeline** to locate peaks in rule matches. Choose **Auto** or a fixed interval. Select a category in the legend to show or hide its series. Shorter intervals can help you isolate peaks within a short test window.
 
-Returns the count of WAF events over time, bucketed into 12-hour intervals. Use this to correlate spikes in attack activity with specific testing sessions.
+**Download JSON** saves the chart's resolved interval and aligned time series. Use the same time range in the traffic dashboard to compare the event pattern with HTTP request volume.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFSummaryRulesTimeline?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/summary-rules-timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=auto"
 ```
-
-## Per-site attack type timeline
-
-Returns the attack type breakdown over time, split by site. Useful when you want to compare WAF activity across multiple HackGATE environments.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFRulesTimeline?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+# Get the fixed 12-hour rule timeline
+curl -G https://api-admin.hackgate.io/api/analytics/waf/rules-timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
+
+  </Tab>
+</Tabs>
+
+## Attack categories
+
+| Category | Timeline label | What the rule is designed to detect |
+|---|---|---|
+| SQL Injection (SQLi) | SQLi | Attempts to manipulate database queries. |
+| Cross Site Scripting (XSS) | XSS | Injection of content that may execute as script in a browser. |
+| Local File Inclusion (LFI) | LFI | Attempts to include or read local files. |
+| Remote Code Execution (RCE) | RCE | Indicators of attempts to execute commands or code on the server. |
+| PHP Injection | PHPi | Indicators of injected PHP code. |
+| Remote File Inclusion (RFI) | RFI | Attempts to include files from a remote location. |
+
+## Use WAF data alongside request traffic
+
+1. Use **WAF attack types** to identify a category with activity.
+2. Use **WAF rules timeline** to narrow the time window for that category.
+3. Check **Top WAF Messages** and the [traffic dashboard](/analytics/traffic) for the same site and window. Review [API coverage](/analytics/api-coverage) when you need request counts by operation.
+
+For the API examples, use an [organization-scoped Bearer token](/api/authentication) and the site's `hackgatedName` as `url`. See the [WAF analytics API](/api/analytics/waf) for response examples and the fixed 12-hour endpoint.

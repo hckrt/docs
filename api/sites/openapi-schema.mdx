@@ -1,143 +1,69 @@
 ---
-title: "Upload and retrieve the OpenAPI schema for a site"
-description: "Upload an OpenAPI JSON or YAML schema to a HackGATE site to enable API coverage tracking. Retrieve the schema with the proxied host set."
+title: "Upload and retrieve OpenAPI definitions"
+description: "Upload a versioned OpenAPI document, list the version history, or retrieve the active definition for a site."
 ---
 
-HackGATE uses your OpenAPI schema to power API coverage tracking in the analytics dashboard. Upload your schema once; HackGATE rewrites the `servers` field to point to the site's `hackgatedName` subdomain so coverage data aligns with proxied traffic.
+All requests require [authentication](/api/authentication). Pass the site ID in the path. Uploads also require a provisioned user profile. Use a Clerk session token for uploads.
 
-## Upload a schema
+## Upload a definition
 
-Uploads an OpenAPI schema file for a site. The file is validated before being stored.
+Send a `POST /api/sites/{id}/api-definitions` request with a multipart `file` field. Supply a valid OpenAPI file with a `.json`, `.yaml`, or `.yml` extension. The file size limit is 5 MB.
 
-### Request
+| Input | Where to send it | Description |
+|---|---|---|
+| `id` | Path | The site ID returned by [Get a site](/api/sites/get). |
+| `file` | Multipart body | The OpenAPI document. When using cURL, `-F` sets the multipart content type and boundary. |
+| Session token | `Authorization` header | A Bearer token associated with a provisioned HackGATE profile in the site's organization. |
 
-```
-POST https://api-admin.hackgate.io/api/sites/uploadOpenAPISchema
-```
-
-This endpoint accepts a `multipart/form-data` body.
-
-#### Headers
-
-<ParamField header="Authorization" type="string" required>
-  Bearer token. Example: `Bearer <token>`
-</ParamField>
-
-<ParamField header="Content-Type" type="string" required>
-  Must be `multipart/form-data`.
-</ParamField>
-
-#### Form fields
-
-<ParamField body="file" type="file" required>
-  The OpenAPI schema file to upload. Accepted formats:
-
-  - `.json` — OpenAPI JSON
-  - `.yaml` or `.yml` — OpenAPI YAML
-
-  The file must be a valid OpenAPI 2.x or 3.x document. Files that fail OpenAPI validation are rejected with a `400` error.
-</ParamField>
-
-<ParamField body="siteId" type="string" required>
-  The UUID of the site to attach the schema to.
-</ParamField>
-
-### Validation rules
-
-| Condition | Status | Description |
-|-----------|--------|-------------|
-| File extension is not `.json`, `.yaml`, or `.yml` | `400` | Unsupported file type |
-| File is not a valid OpenAPI document | `400` | Schema validation failure |
-| `siteId` does not exist | `404` | Site not found |
-
-### Response
-
-Returns `200` on success. No body is returned.
-
-### Example
-
-<RequestExample>
-
-```bash cURL
-curl -X POST https://api-admin.hackgate.io/api/sites/uploadOpenAPISchema \
-  -H "Authorization: Bearer <token>" \
-  -F "file=@openapi.json;type=application/json" \
-  -F "siteId=a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+```bash
+curl -X POST https://api-admin.hackgate.io/api/sites/SITE_ID/api-definitions \
+  -H "Authorization: Bearer <clerk-session-token>" \
+  -F "file=@openapi.yaml"
 ```
 
-</RequestExample>
+The API returns `201 Created` with the upload metadata. Each upload increments the site's version number and marks the previous version inactive. Coverage and schema retrieval use the new active definition.
 
-<ResponseExample>
-
-```json 200
-{}
-```
-
-```json 400
+```json
 {
-  "title": "Unsupported file type. Upload a .json, .yaml, or .yml file.",
-  "status": 400
+  "id": "DEFINITION_ID",
+  "siteId": "SITE_ID",
+  "version": 2,
+  "uploadedAt": "2026-12-01T10:00:00Z",
+  "originalFileName": "openapi.yaml",
+  "contentType": "application/x-yaml",
+  "fileSizeBytes": 17344,
+  "isActive": true
 }
 ```
 
-</ResponseExample>
+| Status | Meaning |
+|---|---|
+| `400 Bad Request` | The upload is empty, the file is missing, or the extension is unsupported. |
+| `401 Unauthorized` | Organization context or the uploader's HackGATE profile could not be resolved. |
+| `404 Not Found` | The site is missing or belongs to a different organization. |
+| `413 Payload Too Large` | The uploaded file exceeds 5 MB. |
 
----
+Validate the file as OpenAPI before uploading it. After upload, retrieve the active definition to confirm HackGATE can parse it. The upload response confirms that HackGATE stored the file and assigned a version.
 
-## Retrieve the schema
+## List versions
 
-Returns the stored OpenAPI schema for a site. The `servers` field in the returned document is rewritten to use the site's `hackgatedName` subdomain.
+`GET /api/sites/{id}/api-definitions` returns definition metadata in descending version order. Entries include `uploadedBy` when available. Use `isActive` to identify the definition used for [API coverage](/api/analytics/api-coverage).
 
-### Request
-
-```
-GET https://api-admin.hackgate.io/api/sites/getAPIdefinition/{id}
-```
-
-#### Headers
-
-<ParamField header="Authorization" type="string" required>
-  Bearer token. Example: `Bearer <token>`
-</ParamField>
-
-#### Path parameters
-
-<ParamField path="id" type="string" required>
-  The UUID of the site.
-</ParamField>
-
-### Response
-
-<ResponseField name="" type="string" required>
-  The OpenAPI document as a JSON string, with the `servers` field set to the site's `hackgatedName` subdomain (e.g. `https://www-myorg.hackgate.io`). Returns `404` if no schema has been uploaded for the site.
-</ResponseField>
-
-### Example
-
-<RequestExample>
-
-```bash cURL
-curl https://api-admin.hackgate.io/api/sites/getAPIdefinition/a1b2c3d4-e5f6-7890-abcd-ef1234567890 \
+```bash
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/api-definitions \
   -H "Authorization: Bearer <token>"
 ```
 
-</RequestExample>
+The version history provides metadata. Use the active-definition endpoint to download the current document.
 
-<ResponseExample>
+## Retrieve the active definition
 
-```json 200
-"{\"openapi\":\"3.0.0\",\"info\":{\"title\":\"Example API\",\"version\":\"1.0.0\"},\"servers\":[{\"url\":\"https://www-myorg.hackgate.io\"}],\"paths\":{...}}"
+`GET /api/sites/{id}/api-definitions/active` returns the active OpenAPI document as an `application/json` response, including when you uploaded YAML. It returns `404` if there is no active definition for the site.
+
+```bash
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/api-definitions/active \
+  -H "Authorization: Bearer <token>" \
+  -o active-openapi.json
 ```
 
-```json 404
-{
-  "title": "No schema found for this site.",
-  "status": 404
-}
-```
-
-</ResponseExample>
-
-<Note>
-The response is a JSON string, not an object. Parse it with `JSON.parse()` before using it as an OpenAPI document.
-</Note>
+You can import the downloaded document into an OpenAPI tool. Review its server URL before sharing it with authorized researchers. Configure the tool to use your site's gateway URL and distribute the document through your engagement's approved channel.

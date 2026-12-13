@@ -3,17 +3,27 @@ title: "Configure rate limiting for your HackGATE site"
 description: "Set a rate limiting policy on your HackGATE site to control request frequency and protect your origin from accidental or deliberate overload."
 ---
 
-Rate limiting controls how many requests researchers can send within a given time window. Applying a policy to your HackGATE site protects your origin server from being overwhelmed — whether by accident during active testing or by a researcher sending an unusually high volume of requests.
+Rate limiting controls how many requests researchers can send within a given time window.
 
 ## Set a rate limiting policy
 
-Rate limiting is configured per site by providing a policy name. The policy name maps to a rate limiter configuration on the proxy — for example, `"fixed"` applies a fixed-window policy.
+In **Web instances**, open your site and find **Rate limiting** under **Advanced features**.
+
+| API policy | Effect |
+|---|---|
+| `Disable` | Turn off the site's rate limiting policy. |
+| `FixedBalanced` | Use fixed time windows with the Balanced policy. |
+| `RollingBalanced` | Use rolling time windows with the Balanced policy. |
+| `FixedStrict` | Use fixed time windows with the Strict policy. |
+| `RollingStrict` | Use rolling time windows with the Strict policy. |
+
+Fixed windows reset at window boundaries. Rolling windows account for recent activity as the window advances. Send one of the policy names as written below.
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/sites/setRateLimiting \
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/rate-limit \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"id": "SITE_ID", "rateLimit": "fixed"}'
+  -d '{"rateLimit": "FixedBalanced"}'
 ```
 
 The response returns the updated site object with the new `rateLimit` value.

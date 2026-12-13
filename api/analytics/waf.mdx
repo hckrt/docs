@@ -1,136 +1,176 @@
 ---
-title: "WAF analytics API — attack types and rule events"
-description: "Query ModSecurity WAF events on your HackGATE site: triggered rule messages, attack type breakdown, and event timeline by time range."
+title: "WAF analytics API"
+description: "Query rule messages, attack categories, and timelines for a HackGATE site."
 ---
 
-HackGATE's managed proxy runs ModSecurity as its Web Application Firewall. These endpoints expose WAF telemetry so you can track which rules fired, which attack categories were detected, and how WAF activity changed over time. Use them to distinguish between genuine attack patterns and researcher noise during an engagement.
+Use WAF analytics to review the ModSecurity rule matches recorded for a HackGATE web instance. For dashboard instructions and category meanings, see [Review WAF activity](/analytics/waf).
 
-All WAF analytics endpoints require a valid Bearer token in the `Authorization` header.
+## Authentication and parameters
 
-## Common query parameters
+Send an [organization-scoped Bearer token](/api/authentication) with each `GET` request.
 
-<ParamField query="url" type="string" required>
-  The `hackgatedName` of the HackGATE site to query.
-</ParamField>
+| Query parameter | Description |
+|---|---|
+| `url` | Required. The site's exact `hackgatedName`, for example `www-myorg.hackgate.net`. |
+| `gte` | Required. Start of the time range as an ISO 8601 timestamp. |
+| `lte` | Required. End of the time range as an ISO 8601 timestamp. |
+| `interval` | Optional on `summary-rules-timeline`. Use `auto` or a [supported interval](/api/analytics/traffic#read-timelines-and-hourly-tables). |
 
-<ParamField query="gte" type="string" required>
-  Start of the time range as an ISO 8601 date-time string (for example, `2025-07-01T00:00:00Z`).
-</ParamField>
+<Note>
+  WAF counts describe matched rule events. A single request can generate multiple events. Use [traffic analytics](/api/analytics/traffic) for request volume.
+</Note>
 
-<ParamField query="lte" type="string" required>
-  End of the time range as an ISO 8601 date-time string (for example, `2025-07-14T23:59:59Z`).
-</ParamField>
-
----
+## WAF analytics endpoints
 
 <Tabs>
-  <Tab title="WAF messages">
+  <Tab title="Rule messages">
 
-## GET /api/analytics/getWAFMessages
+### WAF rule messages
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getWAFMessages
-```
-
-Returns the individual ModSecurity rule messages triggered on the site within the time range. Each record represents a rule match, including the rule ID, message, and the request that triggered it.
+`GET /api/analytics/waf/messages` returns up to 2,500 rule message buckets ranked by event count. In **Visibility**, this feeds **OWASP TOP 10 Attacks (Top WAF Messages)**. Use the result to identify rule messages that appear repeatedly during an engagement.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFMessages?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/messages \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+Read `aggregations["0"].buckets`. Each `key` is a rule message and `doc_count` counts events with that message.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "buckets": [
+        { "key": "Example rule message", "doc_count": 42 },
+        { "key": "Another rule message", "doc_count": 17 }
+      ]
+    }
+  }
+}
 ```
 
   </Tab>
   <Tab title="Attack types">
 
-## GET /api/analytics/getWAFAttackTypes
+### Attack type breakdown
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getWAFAttackTypes
-```
-
-Returns a breakdown of detected attack categories with counts for each type. Attack categories are returned as human-readable strings:
-
-| Attack type |
-|-------------|
-| Cross Site Scripting (XSS) |
-| SQL Injection (SQLi) |
-| Local File Inclusion (LFI) |
-| Remote Code Execution (RCE) |
-| PHP Injection |
-| Remote File Inclusion (RFI) |
+`GET /api/analytics/waf/attack-types` returns up to 10 attack category buckets ranked by event count. Use this to see which categories generated the most rule matches on the selected site.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getWAFAttackTypes?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/attack-types \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
 
+Read `aggregations["0"].buckets`. Each `key` is a category label and `doc_count` is its event count. The dashboard displays these buckets in **WAF attack types**.
+
 ```json
-[
-  { "type": "Cross Site Scripting (XSS)", "count": 142 },
-  { "type": "SQL Injection (SQLi)", "count": 87 },
-  { "type": "Local File Inclusion (LFI)", "count": 31 },
-  { "type": "Remote Code Execution (RCE)", "count": 14 },
-  { "type": "PHP Injection", "count": 9 },
-  { "type": "Remote File Inclusion (RFI)", "count": 3 }
-]
+{
+  "aggregations": {
+    "0": {
+      "buckets": [
+        { "key": "Cross Site Scripting (XSS)", "doc_count": 142 },
+        { "key": "SQL Injection (SQLi)", "doc_count": 87 }
+      ]
+    }
+  }
+}
 ```
+
+| Attack type response label | Dashboard timeline label |
+|---|---|
+| Cross Site Scripting (XSS) | XSS |
+| SQL Injection (SQLi) | SQLi |
+| Local File Inclusion (LFI) | LFI |
+| Remote Code Execution (RCE) | RCE |
+| PHP Injection | PHPi |
+| Remote File Inclusion (RFI) | RFI |
 
   </Tab>
-  <Tab title="API coverage">
+  <Tab title="Rule timeline">
 
-## GET /api/analytics/getAPICoverage
+### WAF rules timeline
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getAPICoverage
-```
-
-Returns the set of API paths and HTTP methods that researchers accessed through the proxy, along with request counts. Use this to measure how much of your API surface was exercised during an engagement.
-
-### Query parameters
-
-<ParamField query="url" type="string" required>
-  The `hackgatedName` of the site to query.
-</ParamField>
-
-<ParamField query="gte" type="string" required>
-  Start of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-<ParamField query="lte" type="string" required>
-  End of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-### Response
-
-Returns an array of objects, one per unique path and method combination observed.
-
-<ResponseField name="path" type="string">
-  The URL path that was accessed (for example, `/api/users`).
-</ResponseField>
-
-<ResponseField name="method" type="string">
-  The HTTP method used (for example, `GET`, `POST`).
-</ResponseField>
-
-<ResponseField name="count" type="number">
-  Total number of requests to this path and method combination within the time range.
-</ResponseField>
-
-### Example
+`GET /api/analytics/waf/summary-rules-timeline` groups events by attack type and time bucket for a single site. This is the endpoint used by **WAF rules timeline** in **Visibility**. It returns up to 10 category series.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getAPICoverage?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/waf/summary-rules-timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=3h"
 ```
 
+Read categories from `aggregations["0"].buckets`. Each category contains nested `["1"].buckets` with a Unix-millisecond start time in `key` and an event count in `doc_count`. When you send `interval`, the response includes `interval` and `intervalMs` under `aggregations["0"].meta`. The configurable response can return short category keys such as `xss`. The dashboard maps known keys to the display labels above.
+
 ```json
-[
-  { "path": "/api/users", "method": "GET", "count": 214 },
-  { "path": "/api/users", "method": "POST", "count": 42 },
-  { "path": "/api/products/123", "method": "GET", "count": 98 },
-  { "path": "/api/admin/config", "method": "GET", "count": 7 }
-]
+{
+  "aggregations": {
+    "0": {
+      "meta": { "interval": "3h", "intervalMs": 10800000 },
+      "buckets": [
+        {
+          "key": "xss",
+          "doc_count": 142,
+          "1": {
+            "buckets": [
+              { "key": 1796083200000, "doc_count": 12 }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
 ```
+
+<Note>
+  Without `interval`, this endpoint uses 12-hour buckets. Pass `interval=auto` for the dashboard's automatic behavior. With an explicit interval, use absolute timestamps.
+</Note>
+
+  </Tab>
+  <Tab title="Fixed 12-hour timeline">
+
+### Fixed 12-hour rule timeline
+
+`GET /api/analytics/waf/rules-timeline` is the older fixed-width endpoint for a single site. It uses 12-hour buckets and has no adjustable interval. For new integrations that need configurable buckets or the same results as the Admin Center chart, use `summary-rules-timeline`.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/waf/rules-timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+Read category keys from `aggregations["0"].buckets` and time bucket counts from the nested `["1"].buckets`. Use the timestamp in each bucket when plotting its position.
 
   </Tab>
 </Tabs>
+
+## Handle errors and empty results
+
+| Result | What to check |
+|---|---|
+| `400 Bad Request` | Check required parameters. For configurable timelines, check the date range and choose an interval with at most 200 buckets. |
+| `401 Unauthorized` | Verify the Bearer token and organization context. |
+| `404 Not Found` | Check that the gateway hostname belongs to your organization. |
+| `503 Service Unavailable` | The configurable timeline can return this status when its data source is unavailable. |
+| Empty buckets | Verify that your selected site and range contain matching WAF events. An empty WAF result can occur while traffic analytics still shows HTTP requests. |
+
+For requests matched against an OpenAPI definition, see [API coverage and traffic details](/api/analytics/api-coverage).
+
+```bash
+# Query API coverage
+curl -G https://api-admin.hackgate.io/api/analytics/api-coverage \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```

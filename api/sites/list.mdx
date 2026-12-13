@@ -28,7 +28,7 @@ GET https://api-admin.hackgate.io/api/sites
 </ParamField>
 
 <ParamField query="isActive" type="boolean">
-  Active state filter. Currently the API returns all active sites for your organization regardless of this value.
+  The API currently ignores this parameter and includes sites of either state. Filter the results using the returned `isActive` field.
 </ParamField>
 
 ## Response
@@ -44,7 +44,7 @@ Returns an array of site objects.
       The origin URL being proxied (e.g. `https://www.example.com`).
     </ResponseField>
     <ResponseField name="hackgatedName" type="string" required>
-      The `hackgate.io` subdomain provisioned for this site (e.g. `www-myorg.hackgate.io`).
+      The gateway hostname provisioned for this site, for example `www-myorg.hackgate.net`.
     </ResponseField>
     <ResponseField name="isActive" type="boolean" required>
       Whether the site is currently active and accepting researcher connections.
@@ -52,8 +52,8 @@ Returns an array of site objects.
     <ResponseField name="orgId" type="string" required>
       Organization ID that owns this site.
     </ResponseField>
-    <ResponseField name="cretedByUserId" type="string" required>
-      User ID of the account that created the site.
+    <ResponseField name="cretedByUserId" type="string">
+      User ID of the account that created the site. This can be `null` for creation with an organization API key.
     </ResponseField>
     <ResponseField name="creationdDate" type="string" required>
       ISO 8601 timestamp of when the site was created.
@@ -65,10 +65,10 @@ Returns an array of site objects.
       `true` while the proxy infrastructure is being provisioned.
     </ResponseField>
     <ResponseField name="startDate" type="string">
-      Scheduled start date (ISO 8601). `null` if no schedule is set.
+      Scheduled start date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
     </ResponseField>
     <ResponseField name="stopDate" type="string">
-      Scheduled stop date (ISO 8601). `null` if no schedule is set.
+      Scheduled stop date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
     </ResponseField>
     <ResponseField name="credentials" type="string">
       Test credentials distributed to researchers. `null` if not set.
@@ -90,7 +90,7 @@ Returns an array of site objects.
 <RequestExample>
 
 ```bash cURL
-curl "https://api-admin.hackgate.io/api/sites?isActive=true&searchTerm=example" \
+curl "https://api-admin.hackgate.io/api/sites?searchTerm=example" \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -103,15 +103,15 @@ curl "https://api-admin.hackgate.io/api/sites?isActive=true&searchTerm=example" 
   {
     "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "originName": "https://www.example.com",
-    "hackgatedName": "www-myorg.hackgate.io",
+    "hackgatedName": "www-myorg.hackgate.net",
     "isActive": true,
     "orgId": "org-uuid",
     "cretedByUserId": "user-uuid",
     "creationdDate": "2024-06-01T10:00:00Z",
     "hasCustomList": false,
     "isDeploymentProgress": false,
-    "startDate": null,
-    "stopDate": null,
+    "startDate": "0001-01-01T00:00:00",
+    "stopDate": "0001-01-01T00:00:00",
     "credentials": null,
     "instructions": null,
     "rateLimit": null,

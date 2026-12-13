@@ -42,6 +42,7 @@
             "pages": [
               "sites/overview",
               "sites/create",
+              "sites/gateway-settings",
               "sites/enable-disable",
               "sites/scheduling",
               "sites/credentials-instructions"
@@ -53,6 +54,13 @@
               "access/hacker-allowlist",
               "access/rate-limiting",
               "access/block-rules"
+            ]
+          },
+          {
+            "group": "Network access",
+            "pages": [
+              "access/private-vpn",
+              "access/proxy-gateways"
             ]
           },
           {
@@ -94,7 +102,8 @@
                 "group": "Overview",
                 "pages": [
                   "api/overview",
-                  "api/authentication"
+                  "api/authentication",
+                  "api/v2-migration"
                 ]
               },
               {
@@ -107,7 +116,8 @@
                   "api/sites/disable",
                   "api/sites/hackers",
                   "api/sites/blocklist",
-                  "api/sites/openapi-schema"
+                  "api/sites/openapi-schema",
+                  "api/sites/gateway-settings"
                 ]
               },
               {
@@ -123,7 +133,14 @@
                 "group": "Analytics",
                 "pages": [
                   "api/analytics/traffic",
-                  "api/analytics/waf"
+                  "api/analytics/waf",
+                  "api/analytics/api-coverage"
+                ]
+              },
+              {
+                "group": "Network access",
+                "pages": [
+                  "api/connection-management"
                 ]
               },
               {

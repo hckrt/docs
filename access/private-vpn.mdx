@@ -1,0 +1,48 @@
+---
+title: "Manage a private VPN environment"
+description: "Configure authorized targets, grant researcher access, and review activity for private VPN environments."
+---
+
+Use **VPN instances** in the Admin Center when an engagement includes authorized private resources. You can manage allowed targets, researcher grants, schedules, and audit history for each environment.
+
+## Configure the environment
+
+1. In **VPN instances**, click **Add VPN instance**. Enter an environment name and the private network the connector can reach.
+2. Set an authorized target. Choose a network or IP address, or a hostname. Choose the protocol and, for TCP or UDP, add port restrictions where needed.
+3. If the target requires private DNS, enter its DNS zone and resolver IPs. The resolvers must be inside a declared private network.
+4. Click **Create environment**. Use **Connectors** to enroll a primary connector and check its status. You can also enroll a standby connector.
+5. Click **Run preflight** to check readiness before granting access.
+
+Use **Scope** to review connector reachability networks and authorized targets. A reachability network describes what the connector can reach. Testers receive access through the authorized targets you configure separately.
+
+| Setting | What to provide |
+|---|---|
+| **Private network** | An IPv4 or IPv6 CIDR reachable by your connector. Choose a range that does not overlap another VPN network. |
+| **Network/IP target** | The specific IP or range authorized for testing. It must fall within the configured private network. |
+| **Hostname target** | A hostname or subdomain wildcard within the private DNS zone. |
+| **Protocol and ports** | Choose **Any**, **TCP**, or **UDP**. For TCP or UDP, you can enter individual ports and ranges separated by commas. |
+| **DNS** | A non-overlapping private zone and one to three resolver IPs within a declared private network. |
+
+Use the **Connectors** tab to see which connector owns the routes and whether the primary and standby are connected. Keep connector enrollment commands private. They are displayed once and expire. Run preflight after configuration changes to confirm the environment is ready.
+
+## Grant researcher access
+
+Open **Hackers** and click **Manage hacker grants**. Add the researcher's verified Clerk email and set a start or end time if the grant needs one. Researchers sign in and select the VPN environment they have permission to use.
+
+A grant applies to a single environment. Use the grant's status to suspend or revoke access when needed. If you enter both a start and end time, set the start before the end.
+
+Use **Schedule & instructions** to define the environment's testing window and share engagement instructions. Setting a future start makes the environment inactive until the scheduled start. If researchers need a CA certificate, manage the public certificate and its fingerprint in **Certificates**. Attach only the public CA certificate, and provide researchers with the expected SHA-256 fingerprint.
+
+Give authorized researchers your VPN connection details and the environment name. They sign in with their verified Clerk email and explicitly select an authorized environment. If the environment is missing, verify the grant, testing window, and preflight status.
+
+## Review VPN activity
+
+Go to **Visibility** and select **VPN activity**. Choose an environment and time range to review sessions and blocked connection metadata. You can also review sessions and export audit records from the environment's **Sessions** and **Activity** tabs.
+
+- Use **Sessions** to review when sessions started, their status, and the reported bytes transferred.
+- Use **Blocked traffic** to review timestamp, destination, port, protocol, and reason where available. Select **Load older** to page through additional records in the range.
+- Use **Activity** to review configuration and access changes. Export audit records as CSV or JSON.
+
+Blocked traffic can be unavailable for ranges outside audit retention. Check **Settings** for the selected environment's retention period.
+
+See the [VPN environments API](/api/connection-management#vpn-environments) for organization-scoped endpoints.

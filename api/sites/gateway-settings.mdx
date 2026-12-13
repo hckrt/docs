@@ -1,0 +1,47 @@
+---
+title: "Site gateway settings API"
+description: "Manage origin authentication, static request headers, and response rewrites through the Admin API."
+---
+
+Pass your site's ID in the path. All requests require [authentication](/api/authentication). Send JSON with `Content-Type: application/json` for updates.
+
+| Endpoint | JSON fields |
+|---|---|
+| `PUT /api/sites/{id}/basic-authentication` | `enabled`, `username`, `password`. Include the username and password when enabling. |
+| `PUT /api/sites/{id}/request-header` | `enabled`, `headerName`, `headerValue`. Include the name and value when enabling. |
+| `PUT /api/sites/{id}/user-agent` | `enabled`, `value`. Include the value when enabling. |
+| `PUT /api/sites/{id}/origin-rewrite` | `customOrigin`. Pass `null` to clear the rewrite. |
+| `GET /api/sites/{id}/extra-domains` | Returns the current `domains` array. |
+| `PUT /api/sites/{id}/extra-domains` | `domains`, an array of hostnames. An empty array clears the setting. |
+| `GET /api/sites/{id}/response-text-replacements` | Returns the current `replacements` array. |
+| `PUT /api/sites/{id}/response-text-replacements` | `replacements`, an ordered array of objects with `find` and `replace` strings. An empty array clears the rules. |
+
+If Basic authentication is enabled, setting a custom `Authorization` header returns `409 Conflict`. The same conflict applies when you enable Basic authentication with a custom `Authorization` header already configured.
+
+## Configure request headers
+
+The custom header name must be a valid HTTP header name. `Origin`, `User-Agent`, and proxy-managed headers are reserved. Header values and static User-Agent values must contain nonblank printable ASCII without control characters. Setting `enabled` to `false` clears the corresponding header setting.
+
+```bash
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/request-header \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true,"headerName":"X-Environment","headerValue":"test"}'
+```
+
+The Basic authentication username cannot contain a colon. Use a dedicated test credential for the origin. The [site object](/api/sites/get) indicates whether Basic authentication is enabled.
+
+## Replace response text
+
+Use the read endpoint to retrieve the existing rules before updating. The update replaces the full array. Include the rules you want to keep, in the order you want them applied.
+
+```bash
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/response-text-replacements \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"replacements":[{"find":"Internal preview","replace":"Test environment"}]}'
+```
+
+`find` must be a nonempty string, and `replace` may be an empty string. Both values must be free of control characters. The endpoint returns the saved array in `replacements`.
+
+See [Configure your reverse proxy](/sites/gateway-settings) for the corresponding Admin Center controls.

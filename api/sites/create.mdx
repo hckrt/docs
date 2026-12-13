@@ -1,6 +1,6 @@
 ---
 title: "POST /api/sites — create a HackGATE site"
-description: "POST /api/sites creates a new proxied test environment. Provide your origin URL and HackGATE provisions a hackgate.io subdomain automatically."
+description: "POST /api/sites creates a reverse proxy site and provisions a HackGATE hostname for your origin."
 ---
 
 Creates a new HackGATE site and begins provisioning the reverse proxy infrastructure. HackGATE derives the `hackgatedName` subdomain from your origin URL and organization slug automatically.
@@ -31,6 +31,10 @@ POST https://api-admin.hackgate.io/api/sites
   - Origins already registered under another site (duplicates are rejected)
 </ParamField>
 
+<ParamField body="customNamePrefix" type="string">
+  Optional prefix for the gateway hostname. Use lowercase letters, digits, or hyphens, with a letter or digit at each end. HackGATE appends the organization slug. The combined hostname label must be at most 63 characters and must be available.
+</ParamField>
+
 ## Validation errors
 
 | Condition | Status | `title` |
@@ -42,7 +46,7 @@ POST https://api-admin.hackgate.io/api/sites
 
 ## Response
 
-Returns the newly created site object.
+Returns the newly created site object with `201 Created`.
 
 <ResponseField name="id" type="string" required>
   Unique identifier for the site (UUID). Use this in all subsequent API calls.
@@ -53,7 +57,7 @@ Returns the newly created site object.
 </ResponseField>
 
 <ResponseField name="hackgatedName" type="string" required>
-  The `hackgate.io` subdomain provisioned for this site (e.g. `www-myorg.hackgate.io`).
+  The gateway hostname provisioned for this site, for example `www-myorg.hackgate.net`.
 </ResponseField>
 
 <ResponseField name="isActive" type="boolean" required>
@@ -64,8 +68,8 @@ Returns the newly created site object.
   Organization ID that owns this site.
 </ResponseField>
 
-<ResponseField name="cretedByUserId" type="string" required>
-  User ID of the account that created the site.
+<ResponseField name="cretedByUserId" type="string">
+  User ID of the account that created the site. This can be `null` for creation with an organization API key.
 </ResponseField>
 
 <ResponseField name="creationdDate" type="string" required>
@@ -81,11 +85,11 @@ Returns the newly created site object.
 </ResponseField>
 
 <ResponseField name="startDate" type="string">
-  Scheduled start date. `null` immediately after creation.
+  Scheduled start date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
 </ResponseField>
 
 <ResponseField name="stopDate" type="string">
-  Scheduled stop date. `null` immediately after creation.
+  Scheduled stop date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
 </ResponseField>
 
 <ResponseField name="credentials" type="string">
@@ -105,7 +109,7 @@ Returns the newly created site object.
 </ResponseField>
 
 <Note>
-After creation, `isDeploymentProgress` is `true` while HackGATE provisions the proxy. All organization members receive an email when creation starts and a second email when the site is live (~4 minutes later).
+HackGATE sends organization members a notification when deployment starts and a follow-up when deployment completes. Check the returned state or [retrieve the site](/api/sites/get) before sharing the gateway URL.
 </Note>
 
 ## Example
@@ -127,15 +131,15 @@ curl -X POST https://api-admin.hackgate.io/api/sites \
 {
   "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "originName": "https://www.example.com",
-  "hackgatedName": "www-myorg.hackgate.io",
+  "hackgatedName": "www-myorg.hackgate.net",
   "isActive": true,
   "orgId": "org-uuid",
   "cretedByUserId": "user-uuid",
   "creationdDate": "2024-06-01T10:00:00Z",
   "hasCustomList": false,
-  "isDeploymentProgress": true,
-  "startDate": null,
-  "stopDate": null,
+  "isDeploymentProgress": false,
+  "startDate": "0001-01-01T00:00:00",
+  "stopDate": "0001-01-01T00:00:00",
   "credentials": null,
   "instructions": null,
   "rateLimit": null,

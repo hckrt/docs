@@ -1,72 +1,58 @@
 ---
-title: "Track API endpoint coverage during security testing"
-description: "Upload your OpenAPI schema to HackGATE and see exactly which endpoints researchers have tested, with request counts per path and method."
+title: "Review API coverage and discover application paths"
+description: "Compare traffic with an OpenAPI definition, look up individual paths, and review Web spider results."
 ---
 
-API coverage lets you measure how thoroughly researchers have tested your API. Upload your OpenAPI schema to a HackGATE site, then query the coverage endpoint to see which defined paths and methods have been hit — and which have not.
+In the Admin Center, open **Comprehensiveness**, select a website, and set the time range for your traffic analysis.
 
-<Steps>
-  <Step title="Upload your OpenAPI schema">
-    Upload a valid OpenAPI 2.x or 3.x document to your HackGATE site using multipart form data. Replace `SITE_ID` with the ID of your site.
+## Measure coverage against an API definition
 
-    ```bash
-    curl -X POST https://api-admin.hackgate.io/api/sites/uploadOpenAPISchema \
-      -H "Authorization: Bearer <token>" \
-      -F "siteId=SITE_ID" \
-      -F "file=@juiceshop-openapi.yaml"
-    ```
+1. In **Upload API definition file**, click **Upload** and choose a valid OpenAPI JSON or YAML file. Each upload creates a version and makes it active for the site.
+2. Review request counts by method and path in the coverage table. A zero count means there were no matching requests in the selected time range.
+3. Open an endpoint's details to review matching requests. Use the Swagger viewer on the same page to review the active definition.
 
-    Accepted file formats: `.json`, `.yaml`, `.yml`
+Coverage counts are scoped to the selected site and time range. Each row represents a path and HTTP method defined in the active document. A path template such as `/users/{id}` represents concrete requests such as `/users/42`. Review different methods separately. Traffic to a path outside the definition can still appear in the exact-path search.
 
-    On success, the response includes the stored file name and URL:
+You can also upload a definition from **Web instances** under **Testing setup**. The API accepts `.json`, `.yaml`, and `.yml` files up to 5 MB. See [upload and retrieve OpenAPI definitions](/api/sites/openapi-schema) for upload, version history, and download examples.
 
-    ```json
-    {
-    "id": "...",
-    "siteId": "...",
-    "version": 1,
-    "uploadedAt": "2026-05-29T20:51:12.0417014Z",
-    "originalFileName": "juiceshop-openapi.yaml",
-    "contentType": "application/x-yaml",
-    "fileSizeBytes": 17344,
-    "isActive": true
-    }
-    ```
+```bash
+# Upload an OpenAPI definition
+curl -X POST https://api-admin.hackgate.io/api/sites/SITE_ID/api-definitions \
+  -H "Authorization: Bearer <clerk-session-token>" \
+  -F "file=@openapi.yaml"
+```
 
-    <Note>
-      The uploaded schema must be a valid OpenAPI 2.x or 3.x document. Invalid documents return a 400 with validation errors.
-    </Note>
-  </Step>
-  <Step title="Query API coverage">
-    After researchers have been testing your site, query the coverage endpoint to see how many times each defined endpoint was hit.
+```bash
+# Query API coverage
+curl -G https://api-admin.hackgate.io/api/analytics/api-coverage \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
 
-    ```bash
-    curl "https://api-admin.hackgate.io/api/analytics/getAPICoverage?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-      -H "Authorization: Bearer <token>"
-    ```
+```bash
+# Retrieve the active OpenAPI definition
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/api-definitions/active \
+  -H "Authorization: Bearer <token>"
+```
 
-    The response is an array of objects, one per defined route:
+## Look up a specific path
 
-    ```json
-    [
-      { "path": "/users/{id}", "method": "GET", "count": 42 },
-      { "path": "/users/{id}", "method": "DELETE", "count": 0 },
-      { "path": "/orders", "method": "POST", "count": 17 }
-    ]
-    ```
+1. In **Search traffic by URL**, enter a relative path or the full URL on the selected HackGATE site. The search matches the path and ignores query strings.
+2. Select a method, or choose **Any method** to include all methods.
+3. Click **View traffic**. You can search without uploading an API definition.
 
-    A `count` of `0` means the endpoint was not tested during the selected period.
-  </Step>
-  <Step title="Retrieve the schema with your site ID">
-    Fetch the stored schema at any time. HackGATE returns the original document with the `SITE_ID` field, so researchers can import it directly into their tools.
+The details show **Total requests**, **Unique hackers**, **First checked**, and **Last checked** for the selected range. Review the **Traffic by hacker** summary, then open the **Recent requests** table for the path, method, status, and other metadata available on each event.
 
-    ```bash
-    curl https://api-admin.hackgate.io/api/sites/getAPIdefinition/SITE_ID \
-      -H "Authorization: Bearer <token>"
-    ```
+<Note>
+  **Download JSON** saves the details and up to the latest 100 matching requests loaded in the drawer. The [traffic details API](/api/analytics/api-coverage#get-matching-traffic) supports pagination if you need more events.
+</Note>
 
-    <Tip>
-      Share this endpoint with researchers so they can import your API definition directly into Burp Suite, Postman, or other testing tools.
-    </Tip>
-  </Step>
-</Steps>
+## Review discovered paths
+
+Use **Web spider** to discover paths exposed by the site's registered public origin. Click **Run spider** for an application you are authorized to test, then review the saved paths or select an earlier run. Discovered paths are separate from the request counts recorded during testing.
+
+The results show where a path was discovered and its HTTP status when available. **Referenced** means the result has no recorded HTTP status. A **Route pattern** represents a pattern rather than a single concrete URL. Use the saved results to compare what the application exposes with the observed traffic and the paths in your OpenAPI definition.
+
+For automation, see [API coverage and traffic details](/api/analytics/api-coverage) and [API definition uploads](/api/sites/openapi-schema).

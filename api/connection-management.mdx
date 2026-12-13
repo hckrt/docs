@@ -1,0 +1,75 @@
+---
+title: "VPN and proxy gateway APIs"
+description: "Find the Admin API v2 endpoints for managing VPN environments and proxy gateways."
+---
+
+Use an [organization-scoped Bearer token](/api/authentication). IDs in the request path identify resources in your organization. See the [v2 API explorer](https://api-admin.hackgate.io/swagger) for request and response schemas.
+
+## VPN environments
+
+| Purpose | Endpoint |
+|---|---|
+| List and create environments | `GET`, `POST /api/vpn-instances` |
+| Retrieve, update, or delete an environment | `GET`, `PUT`, `DELETE /api/vpn-instances/{id}` |
+| Manage access and readiness | `PUT /api/vpn-instances/{id}/activation`, `PATCH /api/vpn-instances/{id}/schedule`, `POST /api/vpn-instances/{id}/health-checks` |
+| Manage private networks and targets | `GET` and `POST` on `/api/vpn-instances/{id}/networks` and `/api/vpn-instances/{id}/targets`. Use the resource ID to delete a network or update or delete a target. |
+| Manage researcher grants | `GET` and `POST /api/vpn-instances/{id}/hackers`. Use `PUT` or `DELETE /api/vpn-instances/{id}/hackers/{hackerId}` to update or revoke a grant. |
+| Manage DNS and public CAs | `/api/vpn-instances/{id}/dns-zones` and `/api/vpn-instances/{id}/certificate-authorities`. |
+| Read a page of VPN sessions or blocked traffic | `GET /api/vpn-instances/{id}/sessions/page`, `GET /api/vpn-instances/{id}/blocked-traffic` |
+| Retrieve the visibility timeline | `GET /api/vpn-instances/{id}/visibility-timeline` |
+| Export sessions or activity | `GET /api/vpn-instances/{id}/sessions/export`, `GET /api/vpn-instances/{id}/activity/export` |
+
+Use `from` and `to` for the visibility time range. For the timeline, set `kind` to `sessions` or `blocked`, and use `interval=auto` to let the API choose the bucket size. To request the next page of session or blocked traffic results, pass both `beforeTimestamp` and `beforeId` from `nextCursor`. Exports accept `format=csv` or `format=json`.
+
+### Read VPN visibility data
+
+```bash
+curl -G https://api-admin.hackgate.io/api/vpn-instances/VPN_ID/visibility-timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "kind=sessions" \
+  --data-urlencode "from=2026-12-01T00:00:00Z" \
+  --data-urlencode "to=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=auto"
+```
+
+The timeline returns `interval`, `intervalMs`, `availableFrom`, and `series`. Each series contains a key and buckets with a Unix-millisecond start time and event count. `availableFrom` identifies the retention cutoff for blocked events when supplied.
+
+Sessions and blocked traffic pages return up to 50 entries in `items`, newest first. Keep the same filters when requesting the next page and stop when `nextCursor` is `null`. Visibility date ranges can span up to 366 days. Session pages and timelines require both dates. Blocked traffic accepts no dates or a complete range.
+
+For grants, submit `email` with optional `startsAt` and `endsAt` timestamps. Updates accept `active`, `suspended`, or `revoked` in `status`.
+
+## Proxy gateways
+
+| Purpose | Endpoint |
+|---|---|
+| List and create gateways | `GET`, `POST /api/proxy-gateways` |
+| Retrieve or update a gateway | `GET`, `PUT /api/proxy-gateways/{id}` |
+| Add a scope | `POST /api/proxy-gateways/{id}/scopes` |
+| Set destination access | `PUT /api/proxy-gateways/{id}/scopes/{scopeId}/access` with `{"accessEnabled": false}` to block |
+| Remove a scope | `DELETE /api/proxy-gateways/{id}/scopes/{scopeId}` |
+| Issue or revoke a credential | `POST /api/proxy-gateways/{id}/credentials`, `DELETE /api/proxy-gateways/{id}/credentials/{credentialId}` |
+| Download the public organization CA | `GET /api/proxy-gateways/{id}/certificate` |
+| Review traffic and analytics | `GET /api/proxy-gateways/{id}/traffic`, `GET /api/proxy-gateways/{id}/analytics` |
+| Read a captured request | `GET /api/proxy-gateways/{id}/traffic/{captureId}` |
+| Summarize traffic across gateways | `GET /api/proxy-gateways/traffic/summary` |
+
+For a traffic summary, provide one `gatewayIds` query parameter per gateway, up to 50. Use `from` and `to` to select the time range. Set `userInterval` or `siteInterval` to `auto` to have HackGATE choose the respective chart's bucket size.
+
+### Gateway settings and credentials
+
+When creating or updating a gateway, send `name` and `allowedPorts`. Provide ports as a comma-separated string. For updates, also send `isActive`. The update returns the gateway status. To read scopes and credential metadata, retrieve the individual gateway.
+
+Use a Clerk session token to issue a credential. The request accepts `label`, optional `username`, and optional `expiresAt`. The response contains `credential` and `password`. Store the password securely when the API returns it. A duplicate username returns `409 Conflict`.
+
+### Query gateway traffic
+
+```bash
+curl -G https://api-admin.hackgate.io/api/proxy-gateways/GATEWAY_ID/traffic \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "from=2026-12-01T00:00:00Z" \
+  --data-urlencode "to=2026-12-07T23:59:59Z" \
+  --data-urlencode "host=app.example.com" \
+  --data-urlencode "page=0"
+```
+
+The traffic list uses zero-based pages of 50 results and sorts newest first. Use `q` for search, `host` for the destination hostname, and `path` for the request path. Retrieve the capture by ID for recorded details.

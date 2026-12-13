@@ -13,9 +13,9 @@ HackGATE supports two token types. The API automatically detects which method yo
 
 ## Authentication methods
 
-**Clerk JWT** tokens are issued by the Admin Center frontend session. They are short-lived and well-suited for interactive use, ad-hoc API calls, or testing from your terminal.
+**Clerk session tokens** are short-lived JWTs. Select your organization with the organization switcher in the Admin Center before requesting a session token for organization operations.
 
-**Organization API keys** are long-lived tokens that start with `ak_live_`. They are scoped to your organization and intended for CI/CD pipelines, automation scripts, and any non-interactive workflow where a user session is not available.
+**Clerk organization API keys** are intended for CI/CD pipelines, scripts, and other integrations. The Admin API recognizes the `ak_` prefix and verifies the key and its organization with Clerk. A key can expire or be revoked.
 
 <Note>
   API keys are scoped to your organization. Every request must carry a valid token that includes your organization context. Requests without a valid org ID claim will be rejected with a `401` error.
@@ -25,7 +25,7 @@ HackGATE supports two token types. The API automatically detects which method yo
 
 <Tabs>
   <Tab title="Clerk JWT">
-    Retrieve your JWT from the Admin Center session (available in your browser's local storage or via the Clerk SDK). Use it as a Bearer token:
+    Obtain a session token through the Clerk SDK and use it as a Bearer token:
 
     ```bash
     curl https://api-admin.hackgate.io/api/sites \
@@ -35,14 +35,14 @@ HackGATE supports two token types. The API automatically detects which method yo
     JWT tokens expire with your session. If you receive a `401`, sign in again at [admin.hackgate.io](https://admin.hackgate.io) to get a fresh token.
   </Tab>
   <Tab title="Organization API key">
-    Generate an organization API key in the Admin Center under **Settings > API Keys**. API keys begin with `ak_live_`:
+    Use a Clerk API key issued for the organization:
 
     ```bash
     curl https://api-admin.hackgate.io/api/sites \
       -H "Authorization: Bearer ak_live_XXXXXXXXXXXX"
     ```
 
-    Store your API key securely. Treat it like a password — do not commit it to source control or expose it in client-side code.
+    Store your API key securely. Keep it out of source control and client-side code.
   </Tab>
 </Tabs>
 
@@ -51,8 +51,8 @@ HackGATE supports two token types. The API automatically detects which method yo
 A `401 Unauthorized` response means one of the following:
 
 - Your token is missing from the request
-- Your JWT has expired — sign in again to get a fresh token
-- Your API key has been revoked or does not exist
-- Your token does not carry an organization ID claim — ensure you are using a token generated under the correct organization context
+- Your JWT has expired. Get a fresh token.
+- Your API key has expired, was revoked, or does not exist.
+- The request lacks organization context. Select the correct organization and get a new token, or use a key issued for that organization.
 
-If you are using an organization API key and receiving `401` errors, verify the key was created for the organization you are targeting and that it has not been rotated or deleted in **Settings > API Keys**.
+For operations tied to a user profile, such as uploading an API definition, use a Clerk session token with a provisioned account.

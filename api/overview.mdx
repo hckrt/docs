@@ -1,9 +1,11 @@
 ---
-title: "HackGATE REST API — endpoints and conventions"
+title: "HackGATE Admin API v2"
 description: "The HackGATE API is a JSON REST API. All endpoints require authentication and organization context. Base URL: https://api-admin.hackgate.io"
 ---
 
 The HackGATE REST API gives you programmatic access to your sites, projects, analytics, and account settings. All endpoints follow consistent conventions described on this page.
+
+If you use older routes, see [Migrate integrations to Admin API v2](/api/v2-migration).
 
 ## Base URL
 
@@ -45,14 +47,17 @@ The explorer lets you authenticate with your token and send live requests direct
 |--------|---------|
 | `200 OK` | Request succeeded. |
 | `201 Created` | Resource was created successfully. |
+| `202 Accepted` | An asynchronous operation was accepted. |
+| `204 No Content` | Request succeeded with no response body. |
 | `400 Bad Request` | Invalid input. The response body includes a `title` field with a description of the error. |
 | `401 Unauthorized` | Token is missing, invalid, expired, or does not carry an org context. |
 | `404 Not Found` | Resource does not exist or belongs to a different organization. |
+| `409 Conflict` | The request conflicts with the resource's current state. |
 | `500 Internal Server Error` | Unexpected server error. |
 
 ## Error response shape
 
-Error responses include a `title` field with a human-readable message and a `status` field matching the HTTP status code:
+Problem Details responses include a `title` field with a human-readable message. Some endpoints return a plain-text message or an empty response body.
 
 ```json
 {

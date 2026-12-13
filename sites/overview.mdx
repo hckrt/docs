@@ -37,19 +37,36 @@ After you create a site, all organization members receive an email. Deployment c
 
 ## Activity log
 
-HackGATE records an activity log for every site. Each entry contains a timestamp and one of three actions:
+HackGATE records an activity log for every site. Each entry contains a timestamp and an action.
 
-- **Deployed** — the site finished provisioning and became available.
-- **Started** — the site was enabled (manually or via schedule).
-- **Stopped** — the site was disabled (manually or via schedule).
+- **Deployed** records the end of provisioning.
+- **Started** records activation, either manually or on a schedule.
+- **Stopped** records deactivation, either manually or on a schedule.
+
+For API integrations, call `GET /api/sites/{id}/logs` with the site ID. Results are ordered newest first. Each entry contains an `id`, a `date`, and an `action`.
+
+```bash
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/logs \
+  -H "Authorization: Bearer <token>"
+```
 
 ## Usage tracking
 
-HackGATE tracks usage as the number of unique days in a given month that the site was active and received traffic. You can query this per site for any year and month.
+The usage endpoint computes unique active days from the site's activation log. Pass the site ID along with a calendar `year` and `month`.
+
+```bash
+curl "https://api-admin.hackgate.io/api/sites/SITE_ID/usage?year=2026&month=12" \
+  -H "Authorization: Bearer <token>"
+```
+
+The usage data includes `Year`, `Month`, and `UsageDays`. For request volume, use the [traffic analytics API](/api/analytics/traffic).
 
 ## Related pages
 
 <CardGroup cols={2}>
+  <Card title="Configure your reverse proxy" icon="sliders" href="/sites/gateway-settings">
+    Manage origin authentication, request headers, and response rewrites.
+  </Card>
   <Card title="Create a site" icon="plus" href="/sites/create">
     Deploy a proxied test environment by pointing HackGATE at your origin URL.
   </Card>

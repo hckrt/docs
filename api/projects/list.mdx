@@ -188,7 +188,7 @@ curl https://api-admin.hackgate.io/api/projects/proj_abc123 \
 ## List project items
 
 ```
-GET https://api-admin.hackgate.io/api/projects/getProjectItems
+GET https://api-admin.hackgate.io/api/project-items
 ```
 
 Returns all items (individual sites or targets) associated with any project in your organization.
@@ -234,7 +234,7 @@ Returns all items (individual sites or targets) associated with any project in y
 ### Example
 
 ```bash
-curl https://api-admin.hackgate.io/api/projects/getProjectItems \
+curl https://api-admin.hackgate.io/api/project-items \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -243,7 +243,7 @@ curl https://api-admin.hackgate.io/api/projects/getProjectItems \
 ## Get a project item by ID
 
 ```
-GET https://api-admin.hackgate.io/api/projects/getProjectItem/{id}
+GET https://api-admin.hackgate.io/api/project-items/{id}
 ```
 
 Returns a single project item matching the provided `id`.
@@ -257,6 +257,6 @@ Returns a single project item matching the provided `id`.
 ### Example
 
 ```bash
-curl https://api-admin.hackgate.io/api/projects/getProjectItem/item_456 \
+curl https://api-admin.hackgate.io/api/project-items/item_456 \
   -H "Authorization: Bearer <token>"
 ```

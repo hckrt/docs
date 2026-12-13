@@ -1,0 +1,38 @@
+---
+title: "Migrate integrations to Admin API v2"
+description: "Update legacy HackGATE requests to the resource-oriented Admin API v2 routes."
+---
+
+The Admin API v2 uses resource IDs in paths and HTTP methods to distinguish reads from updates. Its base URL is `https://api-admin.hackgate.io`. The `v2` label identifies the [OpenAPI document](https://api-admin.hackgate.io/swagger/v2/swagger.json).
+
+## Update routes and payloads
+
+| Legacy operation | Admin API v2 |
+|---|---|
+| Enable or disable with `GET /api/sites/enable/{id}` or `GET /api/sites/disable/{id}` | `PUT /api/sites/{id}/activation` with `isActive` set to `true` or `false`. |
+| `POST /api/sites/start` or `POST /api/sites/stop` | `PATCH /api/sites/{id}/schedule` with `startDate`, `stopDate`, or both. |
+| `POST /api/sites/credentials` or `POST /api/sites/instructions` | `PUT /api/sites/{id}/credentials` or `PUT /api/sites/{id}/instructions`, with the corresponding field in the body. |
+| `getHackers`, `addHacker`, or `removeHacker` under `/api/sites` | `GET` or `POST /api/sites/{id}/hackers`, or `DELETE /api/sites/{id}/hackers/{hackerId}`. Use `email` when adding. |
+| `allowedHackerType` under `/api/sites` | `PUT /api/sites/{id}/hacker-access-policy` with `useCustomList`. |
+| `setRateLimiting` or `POST /api/sites/blocklist` | `PUT /api/sites/{id}/rate-limit` with `rateLimit` or `PUT /api/sites/{id}/blocklist` with `blockListJson`. |
+| `uploadOpenAPISchema` or `getAPIdefinition` under `/api/sites` | `POST /api/sites/{id}/api-definitions` with multipart field `file`, or `GET /api/sites/{id}/api-definitions/active`. |
+| `GET /api/account/currentUser` | `GET /api/account/me` reads the profile. `PUT /api/account/me` provisions it. |
+| `POST /api/billing` | `PUT /api/billing`. Include the billing fields you want to retain. |
+| `PUT /api/projects` or item actions under `/api/projects` | `PUT /api/projects/{id}` for project updates. Use the `/api/project-items` collection and item resource for project items. |
+
+Use the response's `id` to address newly created resources. Creation endpoints such as `POST /api/sites` return `201 Created`. Use an [organization-scoped Bearer token](/api/authentication) for organization operations.
+
+When updating an existing client, review response handling as well as URLs. Adding an allowlist entry returns the new entry with `201`. Removing one returns `204` with no body. A duplicate entry returns `409`. OpenAPI uploads return version metadata, and the active-definition read returns a JSON document.
+
+## Update analytics requests
+
+Use the current [traffic](/api/analytics/traffic), [WAF](/api/analytics/waf), and [API coverage](/api/analytics/api-coverage) routes. Multi-site traffic summaries use `GET` and take repeated `urls` query parameters instead of a JSON request body. Use the complete `hackgatedName` returned for each site.
+
+| Legacy action under `/api/analytics` | v2 path under `/api/analytics` |
+|---|---|
+| `getTotalRequest`, `getMostActiveUsers`, `getPathDiscovery` | `total-requests`, `most-active-users`, `path-discovery` |
+| `getTrafficTimeline`, `getTrafficTable` | `traffic/timeline`, `traffic/table` |
+| `getSummaryTimeline`, `getSummaryTrafficTable` | `traffic/summary-timeline`, `traffic/summary-table` |
+| `getWAFMessages`, `getWAFAttackTypes` | `waf/messages`, `waf/attack-types` |
+| `getWAFSummaryRulesTimeline`, `getWAFRulesTimeline` | `waf/summary-rules-timeline`, `waf/rules-timeline` |
+| `getAPICoverage` | `api-coverage` |

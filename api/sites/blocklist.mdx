@@ -1,5 +1,5 @@
 ---
-title: "GET and POST /api/sites/blocklist — block rules"
+title: "Read and update site block rules"
 description: "Retrieve and update path-based block rules for a HackGATE site. Rules specify path prefixes, HTTP methods, and the status code to return."
 ---
 
@@ -89,7 +89,7 @@ This endpoint replaces all existing rules. Fetch the current list with `GET /api
 ### Request
 
 ```
-POST https://api-admin.hackgate.io/api/sites/blocklist
+PUT https://api-admin.hackgate.io/api/sites/{id}/blocklist
 ```
 
 #### Headers
@@ -104,9 +104,7 @@ POST https://api-admin.hackgate.io/api/sites/blocklist
 
 #### Body
 
-<ParamField body="siteId" type="string" required>
-  The UUID of the site to update.
-</ParamField>
+Pass the site ID in the request path.
 
 <ParamField body="blockListJson" type="string" required>
   A JSON-encoded string containing the full array of block rule objects. Pass `"[]"` to clear all rules.
@@ -114,38 +112,29 @@ POST https://api-admin.hackgate.io/api/sites/blocklist
 
 ### Response
 
-Returns `200` on success. Rules are applied at the proxy immediately.
+Returns the updated site with `200 OK`.
 
 ### Examples
 
 <RequestExample>
 
 ```bash Set rules
-curl -X POST https://api-admin.hackgate.io/api/sites/blocklist \
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/blocklist \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "siteId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "blockListJson": "[{\"pathPrefix\":\"/admin\",\"methods\":[\"*\"],\"status\":403,\"enabled\":true},{\"pathPrefix\":\"/internal\",\"methods\":[\"POST\",\"PUT\",\"DELETE\"],\"status\":403,\"enabled\":true}]"
   }'
 ```
 
 ```bash Clear all rules
-curl -X POST https://api-admin.hackgate.io/api/sites/blocklist \
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/blocklist \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"siteId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "blockListJson": "[]"}'
+  -d '{"blockListJson": "[]"}'
 ```
 
 </RequestExample>
-
-<ResponseExample>
-
-```json 200
-{}
-```
-
-</ResponseExample>
 
 ### Decoded rule list
 

@@ -1,5 +1,5 @@
 ---
-title: "GET /api/sites/{id} — retrieve a single site"
+title: "Retrieve a single site"
 description: "GET /api/sites/{id} returns the full details of a specific HackGATE site including its proxied URL, status, and configuration fields."
 ---
 
@@ -25,7 +25,7 @@ GET https://api-admin.hackgate.io/api/sites/{id}
 
 ## Response
 
-Returns the full site object.
+Returns the site object. Use the dedicated gateway settings endpoints to read extra domains and response replacement rules.
 
 <ResponseField name="id" type="string" required>
   Unique identifier for the site (UUID).
@@ -36,7 +36,7 @@ Returns the full site object.
 </ResponseField>
 
 <ResponseField name="hackgatedName" type="string" required>
-  The `hackgate.io` subdomain provisioned for this site (e.g. `www-myorg.hackgate.io`).
+  The gateway hostname provisioned for this site, for example `www-myorg.hackgate.net`.
 </ResponseField>
 
 <ResponseField name="isActive" type="boolean" required>
@@ -47,8 +47,8 @@ Returns the full site object.
   Organization ID that owns this site.
 </ResponseField>
 
-<ResponseField name="cretedByUserId" type="string" required>
-  User ID of the account that created the site.
+<ResponseField name="cretedByUserId" type="string">
+  User ID of the account that created the site. This can be `null` for creation with an organization API key.
 </ResponseField>
 
 <ResponseField name="creationdDate" type="string" required>
@@ -60,15 +60,15 @@ Returns the full site object.
 </ResponseField>
 
 <ResponseField name="isDeploymentProgress" type="boolean" required>
-  `true` while the proxy infrastructure is being provisioned. Enable and disable operations are blocked while this is `true`.
+  `true` while the proxy infrastructure is being provisioned. Wait for this to become `false` before activating the site.
 </ResponseField>
 
 <ResponseField name="startDate" type="string">
-  Scheduled activation date (ISO 8601). `null` if no schedule is set.
+  Scheduled activation date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
 </ResponseField>
 
 <ResponseField name="stopDate" type="string">
-  Scheduled deactivation date (ISO 8601). `null` if no schedule is set.
+  Scheduled deactivation date (ISO 8601). An unset date can be represented as `0001-01-01T00:00:00`.
 </ResponseField>
 
 <ResponseField name="credentials" type="string">
@@ -87,6 +87,17 @@ Returns the full site object.
   JSON-encoded string of block rules. `null` if no block rules are configured. Decode this string to read the individual rule objects.
 </ResponseField>
 
+### Gateway configuration fields
+
+| Field | Meaning |
+|---|---|
+| `basicAuthenticationEnabled` | Whether the gateway sends Basic authentication to the origin. |
+| `customOrigin` | The override for the forwarded `Origin` header, if configured. |
+| `customRequestHeaderEnabled`, `customRequestHeaderName`, `customRequestHeaderValue` | Static request header state, name, and value. |
+| `customUserAgentEnabled`, `customUserAgent` | Static User-Agent state and value. |
+
+Protect site responses as you would other organization data. They can contain testing credentials and custom request header values. See the [gateway settings API](/api/sites/gateway-settings) to change these fields.
+
 ## Example
 
 <RequestExample>
@@ -104,7 +115,7 @@ curl https://api-admin.hackgate.io/api/sites/a1b2c3d4-e5f6-7890-abcd-ef123456789
 {
   "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "originName": "https://www.example.com",
-  "hackgatedName": "www-myorg.hackgate.io",
+  "hackgatedName": "www-myorg.hackgate.net",
   "isActive": true,
   "orgId": "org-uuid",
   "cretedByUserId": "user-uuid",
@@ -113,9 +124,9 @@ curl https://api-admin.hackgate.io/api/sites/a1b2c3d4-e5f6-7890-abcd-ef123456789
   "isDeploymentProgress": false,
   "startDate": "2024-07-01T08:00:00Z",
   "stopDate": "2024-07-31T18:00:00Z",
-  "credentials": "username: tester\npassword: hunter2",
+  "credentials": "Use the test account issued for this engagement.",
   "instructions": "Focus on the /api endpoints. Avoid /admin.",
-  "rateLimit": "100r/m",
+  "rateLimit": "FixedBalanced",
   "blockList": "[{\"pathPrefix\":\"/admin\",\"methods\":[\"*\"],\"status\":403,\"enabled\":true}]"
 }
 ```

@@ -8,8 +8,8 @@ This guide walks you through creating your first HackGATE site and sharing a pro
 ## Prerequisites
 
 - An account at [admin.hackgate.io](https://admin.hackgate.io)
-- Your origin URL — the application you want to proxy (e.g., `https://www.example.com`)
-- A valid API token — see [Authentication](/authentication) for instructions
+- Your application's origin URL, for example `https://www.example.com`.
+- A valid token if you create the site through the API. See [Authentication](/authentication).
 
 <Steps>
   <Step title="Sign in to the Admin Center">
@@ -18,7 +18,7 @@ This guide walks you through creating your first HackGATE site and sharing a pro
     Once signed in, you have access to your sites, analytics, and organization settings. You can also retrieve a Clerk JWT token from your session here for use in API requests.
   </Step>
   <Step title="Create a HackGATE site">
-    Send a `POST` request to `/api/sites` with your origin URL as `originName`. HackGATE will provision a proxied subdomain for you.
+    In the Admin Center, open **Web instances** and [add a web application](/sites/create). To create a site through the API, send a `POST` request to `/api/sites` with your origin URL as `originName`.
 
     ```bash
     curl -X POST https://api-admin.hackgate.io/api/sites \
@@ -27,7 +27,7 @@ This guide walks you through creating your first HackGATE site and sharing a pro
       -d '{"originName": "https://www.example.com"}'
     ```
 
-    The response includes a `hackgatedName` field with your new subdomain:
+    A successful API response includes a `hackgatedName` field with your new gateway hostname:
 
     ```json
     {
@@ -35,24 +35,24 @@ This guide walks you through creating your first HackGATE site and sharing a pro
       "originName": "https://www.example.com",
       "hackgatedName": "www-myorg.hackgate.net",
       "isActive": true,
-      "isDeploymentProgress": true
+      "isDeploymentProgress": false
     }
     ```
 
     <Note>
-      Your site takes approximately 4 minutes to deploy after creation. You will receive an email notification when it is ready. The site status will change from `deploying` to `active` once deployment completes.
+      Wait for your site to finish deploying before giving researchers the gateway URL.
     </Note>
   </Step>
   <Step title="Share the HackGATEd URL with researchers">
-    Once your site is active, share the `hackgatedName` URL — for example, `https://www-myorg.hackgate.io` — with your researchers. This is the only URL they need.
+    Once your site is active, share its gateway URL with authorized researchers. For example, if `hackgatedName` is `www-myorg.hackgate.net`, share `https://www-myorg.hackgate.net`.
 
     Your origin server remains private. All researcher traffic passes through the HackGATE proxy, which enforces your configured access controls, rate limits, and block rules.
   </Step>
   <Step title="Monitor traffic in the dashboard">
-    Open the Admin Center dashboard to view real-time traffic analytics, or query the analytics API directly. For example, to get the most active researchers on your site:
+    Open **Visibility** and select **Reverse proxy sites** to review traffic. You can also query the API for the most active researchers on your site:
 
     ```bash
-    curl "https://api-admin.hackgate.io/api/analytics/getMostActiveUsers?url=www-myorg.hackgate.io&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
+    curl "https://api-admin.hackgate.io/api/analytics/most-active-users?url=www-myorg.hackgate.net&gte=2026-12-01T00:00:00Z&lte=2026-12-07T23:59:59Z" \
       -H "Authorization: Bearer <your-token>"
     ```
 
@@ -62,6 +62,6 @@ This guide walks you through creating your first HackGATE site and sharing a pro
 
 ## Next steps
 
-- [Configure authentication](/authentication) — set up API keys for automated workflows
-- [Manage site access](/sites/overview) — configure hacker allowlists, rate limits, and scheduled testing
-- [Review WAF monitoring](/analytics/waf) — understand what ModSecurity is flagging in your traffic
+- [Configure authentication](/authentication) for automated workflows.
+- [Manage site access](/sites/overview) with allowlists, rate limits, and scheduled testing.
+- [Review WAF activity](/analytics/waf) to see which rules matched.

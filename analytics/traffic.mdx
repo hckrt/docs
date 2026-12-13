@@ -1,93 +1,134 @@
 ---
-title: "Monitor researcher traffic on your HackGATE site"
-description: "Track request volume, discover tested paths, and identify the most active researchers on your HackGATE test environment using traffic analytics."
+title: "Monitor researcher traffic"
+description: "Review reverse proxy traffic, forward proxy traffic, and VPN activity in the Admin Center."
 ---
 
-HackGATE captures every request that flows through your proxied environment and makes it available through the analytics API. Use these endpoints to understand researcher activity, verify test coverage, and correlate activity with your program timeline.
+In the Admin Center, open **Visibility** and choose the source for your engagement.
 
-## Authentication and parameters
+| Source | What you can review |
+|---|---|
+| **Reverse proxy sites** | Request counts, active researchers, observed paths, and traffic or [WAF](/analytics/waf) timelines for web instances. |
+| **Forward proxy sites** | Traffic for selected [proxy gateways](/access/proxy-gateways), with filters and traffic history. |
+| **VPN activity** | Sessions and blocked connection metadata for a selected [private VPN environment](/access/private-vpn). |
 
-All analytics endpoints require a Bearer token in the `Authorization` header. Include your organization context in the token.
+## Review traffic for one web instance
 
-Each endpoint accepts the same three query parameters:
+1. Select **Reverse proxy sites** and choose the gateway hostname in **Select a site**.
+2. Set the time range to the test window. The default range is the last 12 hours. Refresh a relative range to move its endpoint forward.
+3. Use the views below to answer questions about volume, participants, and observed paths.
 
-| Parameter | Description |
-| --- | --- |
-| `url` | Your hackgatedName (e.g. `www-myorg.hackgate.net`) — not your origin URL |
-| `gte` | Start of the time range as an ISO 8601 date string |
-| `lte` | End of the time range as an ISO 8601 date string |
+<Tabs>
+  <Tab title="Most active users">
+
+The **Most active users** bar chart ranks up to 10 researchers by request count. Use it to see who drove the most traffic during the selected range. **Download JSON** exports the ranking response, including the researcher keys and their counts.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/most-active-users \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+  </Tab>
+  <Tab title="Total request count">
+
+**Number of total requests** shows the recorded HTTP request count for the selected site and range. Use it to compare traffic volume across test windows. **Download JSON** exports the response, with the count in `hits.total.value`.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/total-requests \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+  </Tab>
+  <Tab title="Path discovery">
+
+**Path Discovery** lists up to 1,000 observed request paths, sorted by request count. Use the **Count** column to see which paths received the most traffic. **Download JSON** exports the path buckets for the selected range.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/path-discovery \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+For counts by HTTP method and operations with no traffic, use [API coverage](/analytics/api-coverage).
+
+  </Tab>
+  <Tab title="Traffic timeline">
+
+**Traffic timeline by users** shows the activity of the busiest researchers over time. Choose **Auto** or a fixed interval. Click a researcher in the legend to show or hide their series. If a wider date range makes the fixed interval too small, the chart switches to **Auto**.
+
+Use **Download JSON** to export the chosen interval and the aligned series for the selected range. The API request below uses the chart's automatic interval.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=auto"
+```
+
+  </Tab>
+  <Tab title="Hourly traffic table">
+
+The **Most active users** table shows **Name**, **Date**, and **Count** for hours with activity. Use it to compare individual hours or export the flattened rows with **Download JSON**. The chart interval selector applies to the timeline. The table keeps its hourly breakdown.
+
+```bash
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/table \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+  </Tab>
+</Tabs>
 
 <Note>
-  The `url` parameter must be the hackgatedName (e.g. `www-myorg.hackgate.io`), not your origin URL.
+  The total request count can exceed the sum of the researcher ranking or hourly table. Those views show the highest-ranked researcher buckets.
 </Note>
 
-## Most active users
+## Summarize multiple web instances
 
-Returns the top 10 researchers ranked by total request count over the selected period.
+Click **Summary** in **Reverse proxy sites**. In the **Website traffic summary** dialog, select websites individually or use **Select all**, then set the time range.
 
-```bash
-curl "https://api-admin.hackgate.io/api/analytics/getMostActiveUsers?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
-```
+- Use **Traffic timeline by website** to compare request counts by gateway. Choose **Auto** or a fixed interval, and use the legend to show or hide a website.
+- Use the **Most active users** table in the summary dialog to review hourly counts aggregated by researcher across the selected sites.
 
-## Total request count
-
-Returns the total number of requests proxied through the site during the selected period.
+The [multi-site API requests](/api/analytics/traffic#summarize-multiple-sites) accept one `urls` query parameter per gateway. For example, request the timeline for two sites:
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTotalRequest?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
-```
-
-## Path discovery
-
-Returns the top 1,000 URL paths tested by researchers, ordered by request count. Use this to see which areas of your application researchers are targeting.
-
-```bash
-curl "https://api-admin.hackgate.io/api/analytics/getPathDiscovery?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
-```
-
-<Tip>
-  Use path discovery to verify researchers are exercising the right areas of your application.
-</Tip>
-
-## Traffic timeline
-
-Returns per-user traffic over time using an automatic date histogram. Use this to visualize activity patterns across the testing period.
-
-```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTrafficTimeline?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
-```
-
-## Hourly traffic table
-
-Returns a per-user hourly breakdown of request counts, suitable for tabular display.
-
-```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTrafficTable?url=www-myorg.hackgate.net&gte=2024-06-01T00:00:00Z&lte=2024-06-30T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
-```
-
-## Multi-site summary
-
-If your program spans multiple HackGATE sites, use the summary endpoints to aggregate traffic across all of them in a single request.
-
-**Summary table** — cross-site per-user request counts:
-
-```bash
-curl -X POST https://api-admin.hackgate.io/api/analytics/getSummaryTrafficTable \
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/summary-timeline \
   -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"urls": ["www-myorg.hackgate.net", "app-myorg.hackgate.net"], "gte": "2024-06-01T00:00:00Z", "lte": "2024-06-30T23:59:59Z"}'
+  --data-urlencode "urls=www-myorg.hackgate.net" \
+  --data-urlencode "urls=api-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=auto"
 ```
-
-**Summary timeline** — cross-site traffic over time:
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/analytics/getSummaryTimeline \
+# Get the hourly traffic table for both sites
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/summary-table \
   -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"urls": ["www-myorg.hackgate.net", "app-myorg.hackgate.net"], "gte": "2024-06-01T00:00:00Z", "lte": "2024-06-30T23:59:59Z"}'
+  --data-urlencode "urls=www-myorg.hackgate.net" \
+  --data-urlencode "urls=api-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
+
+## Investigate forward proxy and VPN activity
+
+In **Forward proxy sites**, select gateways, choose a time range, and filter by destination or search terms. The gateway's **Traffic** tab also provides a per-gateway view. See [Manage forward proxy gateways](/access/proxy-gateways#review-gateway-traffic).
+
+In **VPN activity**, select an environment and time range. Review session activity and blocked connection metadata separately. Use the environment page for session exports and the activity log. See [Manage a private VPN environment](/access/private-vpn#review-vpn-activity).
+
+## Query the API
+
+Use an [organization-scoped Bearer token](/api/authentication). Replace the sample `url` with your site's `hackgatedName` and set `gte` and `lte` to the UTC start and end of your time range. The [traffic analytics API](/api/analytics/traffic) includes response examples, limits, and multi-site requests.

@@ -1,20 +1,20 @@
 ---
-title: "PUT /api/projects and project items — update records"
-description: "PUT /api/projects updates a project's metadata and timeline. PUT /api/projects/updateProjectItem updates the name, type, and location of an item."
+title: "Update projects and manage project items"
+description: "Update project metadata and timelines, and create or update items in a project."
 ---
 
-Use these endpoints to modify existing projects and their associated items. `PUT /api/projects` performs a full replacement of a project record. `POST /api/projects/createProjectItem` adds a new site or target to an existing project. `PUT /api/projects/updateProjectItem` updates an item's name, type, access model, and location.
+Use these endpoints to modify existing projects and their items. Pass the resource ID in the path when updating.
 
 <Tabs>
   <Tab title="Update project">
 
-## PUT /api/projects
+## PUT /api/projects/{id}
 
 ```
-PUT https://api-admin.hackgate.io/api/projects
+PUT https://api-admin.hackgate.io/api/projects/{id}
 ```
 
-Replaces an existing project record with the values you provide. Send the full project object — including all fields returned by `GET /api/projects/{id}` — with your changes applied. Omitting optional fields sets them to `null`.
+Send the editable fields with their desired values. Include existing values you want to retain.
 
 ### Request
 
@@ -27,14 +27,6 @@ Replaces an existing project record with the values you provide. Send the full p
 </ParamField>
 
 ### Body parameters
-
-<ParamField body="id" type="string" required>
-  The unique identifier of the project to update.
-</ParamField>
-
-<ParamField body="orgId" type="string" required>
-  The organization that owns the project.
-</ParamField>
 
 <ParamField body="name" type="string" required>
   Human-readable project name.
@@ -107,12 +99,10 @@ Returns the updated project object.
 ### Example
 
 ```bash
-curl -X PUT https://api-admin.hackgate.io/api/projects \
+curl -X PUT https://api-admin.hackgate.io/api/projects/proj_abc123 \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "id": "proj_abc123",
-    "orgId": "org_xyz",
     "name": "Q3 Web Application Pentest",
     "description": "Full-scope penetration test of the customer portal.",
     "note": "Scoping call completed.",
@@ -135,10 +125,10 @@ curl -X PUT https://api-admin.hackgate.io/api/projects \
   </Tab>
   <Tab title="Create project item">
 
-## POST /api/projects/createProjectItem
+## POST /api/project-items
 
 ```
-POST https://api-admin.hackgate.io/api/projects/createProjectItem
+POST https://api-admin.hackgate.io/api/project-items
 ```
 
 Adds a new item (a site or target) to an existing project. Items represent the individual in-scope assets for an engagement.
@@ -206,7 +196,7 @@ Returns the newly created project item object.
 ### Example
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/projects/createProjectItem \
+curl -X POST https://api-admin.hackgate.io/api/project-items \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -232,10 +222,10 @@ curl -X POST https://api-admin.hackgate.io/api/projects/createProjectItem \
   </Tab>
   <Tab title="Update project item">
 
-## PUT /api/projects/updateProjectItem
+## PUT /api/project-items/{id}
 
 ```
-PUT https://api-admin.hackgate.io/api/projects/updateProjectItem
+PUT https://api-admin.hackgate.io/api/project-items/{id}
 ```
 
 Updates the metadata of an existing project item. Use this to set or change the item's name, access model, location, and type.
@@ -252,8 +242,8 @@ Updates the metadata of an existing project item. Use this to set or change the 
 
 ### Body parameters
 
-<ParamField body="id" type="string" required>
-  The unique identifier of the item to update.
+<ParamField body="projectId" type="string">
+  To move the item, provide the ID of another project in your organization. Omit this field to keep its current project.
 </ParamField>
 
 <ParamField body="name" type="string" required>
@@ -279,11 +269,10 @@ Returns the updated project item object.
 ### Example
 
 ```bash
-curl -X PUT https://api-admin.hackgate.io/api/projects/updateProjectItem \
+curl -X PUT https://api-admin.hackgate.io/api/project-items/item_456 \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "id": "item_456",
     "name": "customer-portal",
     "accessType": "authenticated",
     "location": "US-East",

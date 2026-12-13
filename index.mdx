@@ -33,7 +33,7 @@ When you create a HackGATE site, the platform provisions a unique subdomain (e.g
     Point HackGATE at your origin URL. The platform instantly provisions a proxied subdomain.
   </Step>
   <Step title="Configure access control">
-    Choose open access for all authenticated researchers, or maintain a custom allowlist of approved emails.
+    Require sign-in and maintain an allowlist of approved researcher emails.
   </Step>
   <Step title="Set rate limits and block rules">
     Protect sensitive paths and limit request rates to prevent accidental or malicious overload.
@@ -47,7 +47,7 @@ When you create a HackGATE site, the platform provisions a unique subdomain (e.g
 
 <CardGroup cols={2}>
   <Card title="Access Control" icon="user-lock" href="/access/hacker-allowlist">
-    Allowlist specific researcher emails or open the environment to all verified users.
+    Require sign-in and limit access to approved researcher emails.
   </Card>
   <Card title="Traffic Analytics" icon="chart-bar" href="/analytics/traffic">
     View most active users, path discovery, and traffic timelines across your test environment.
@@ -60,6 +60,12 @@ When you create a HackGATE site, the platform provisions a unique subdomain (e.g
   </Card>
   <Card title="Scheduled Testing" icon="clock" href="/sites/scheduling">
     Set precise start and stop times so your test environment is only active when you want it.
+  </Card>
+  <Card title="Private VPN environments" icon="lock" href="/access/private-vpn">
+    Manage researcher grants and access to authorized private targets.
+  </Card>
+  <Card title="Forward proxy gateways" icon="globe" href="/access/proxy-gateways">
+    Configure destination access and review traffic for your gateways.
   </Card>
   <Card title="Project Management" icon="folder" href="/projects/overview">
     Group HackGATE sites into projects with timelines, owners, and metadata.

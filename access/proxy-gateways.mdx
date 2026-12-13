@@ -1,0 +1,37 @@
+---
+title: "Manage forward proxy gateways"
+description: "Manage forward proxy credentials and destination policies, and review traffic in the Admin Center."
+---
+
+Use **Proxy gateways** to give authorized researchers a forward proxy endpoint for an engagement. You manage gateway settings, destination policies, and credentials for each gateway.
+
+## Configure a gateway
+
+1. Go to **Proxy gateways** and click **Create gateway**.
+2. Enter a name and the destination ports you want to permit.
+3. Select the gateway and check its readiness and endpoint.
+4. In **Credentials**, issue credentials with a label and, optionally, an expiry. Save the generated password when it is displayed. Use **Revoke** to remove access when it is no longer needed.
+
+Use **Refresh status** to check the gateway after creation. Wait for a ready gateway with an endpoint before distributing access. Researchers configure their proxy client with that HTTPS proxy endpoint and the issued Basic proxy credentials. Give each credential a label that identifies its intended use. The generated password is shown once.
+
+## Review destination access
+
+In **Scopes**, add a domain, IP address, or CIDR range and review its **Access** state. Turn access off to block matching HTTP and HTTPS destinations. A blocked scope takes precedence over an allowed scope. Removing the scope also removes its access restriction.
+
+Scopes also define which HTTPS destinations the gateway inspects. Traffic outside inspection scopes can still pass through the gateway subject to its port and access policies. Review your destination policies and inspection settings before issuing credentials. Share the gateway's organization CA only with authorized users who need it for inspection.
+
+| Scope setting | Behavior |
+|---|---|
+| **Domain** | Matches the requested hostname for access decisions. Wildcards match subdomains. |
+| **IP address** or **CIDR** | Matches destination addresses, including resolved addresses, for access decisions. |
+| **Also inspect destinations matching this domain's resolved IP addresses** | Expands inspection to matching IP addresses. Shared IP addresses can cause additional hostnames to be inspected. |
+
+Changing the gateway policy can close existing connections when the gateway refreshes. Use **Settings** to review the allowed destination ports or turn off the whole gateway.
+
+## Review gateway traffic
+
+Open the gateway's **Traffic** tab to review its traffic history. To compare gateways, go to **Visibility** and select **Forward proxy sites**. Use the date range and filters to narrow the results.
+
+Search by host, URL, proxy username, or HTTP method. Review the timelines by user and destination, the HTTP method and status counts, and the captured path ranking. Use the captured traffic list to open a recorded request. Handle captures as sensitive engagement data.
+
+See the [proxy gateways API](/api/connection-management#proxy-gateways) for organization-scoped endpoints.

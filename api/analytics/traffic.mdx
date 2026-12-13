@@ -1,198 +1,287 @@
 ---
-title: "Traffic analytics API — requests, users, paths"
-description: "Query researcher traffic on your HackGATE site: total requests, most active users, path discovery, and per-user timelines by time range."
+title: "Traffic analytics API"
+description: "Query request counts, researcher activity, paths, and timelines for HackGATE sites."
 ---
 
-The traffic analytics endpoints give you detailed visibility into researcher activity on your HackGATE-protected sites. You can count total requests, identify the most active researchers, see which paths they have discovered, and pull timeline charts — all scoped to a time window you define. For multi-site rollups, use the summary endpoints that accept an array of URLs.
+Use traffic analytics to measure request volume, identify the most active researchers, and see which paths received traffic through your web instances. For dashboard instructions, see [Monitor researcher traffic](/analytics/traffic).
 
-All traffic endpoints require a valid Bearer token in the `Authorization` header.
+## Authentication and parameters
 
----
+All endpoints use `GET`. Send an [organization-scoped Bearer token](/api/authentication) in the `Authorization` header. Use UTC timestamps to reproduce the same range in another client.
 
-## Common query parameters
+| Query parameter | Description |
+|---|---|
+| `url` | Required for single-site requests. Use the exact `hackgatedName` returned by [Get a site](/api/sites/get), such as `www-myorg.hackgate.net`. |
+| `urls` | Required for multi-site requests. Send one query parameter per gateway hostname. |
+| `gte` | Start of the range, for example `2026-12-01T00:00:00Z`. |
+| `lte` | End of the range, for example `2026-12-07T23:59:59Z`. |
+| `interval` | Used by the two timeline endpoints. Use `auto` or a [supported interval](#read-timelines-and-hourly-tables). |
 
-Most single-site endpoints share these query parameters:
+<Note>
+  Use the gateway hostname in `url` and `urls`, without a scheme, port, or path. The API checks that every requested site belongs to your organization.
+</Note>
 
-<ParamField query="url" type="string" required>
-  The `hackgatedName` of the HackGATE site to query. This is the subdomain identifier assigned when the site was created.
-</ParamField>
-
-<ParamField query="gte" type="string" required>
-  Start of the time range, as an ISO 8601 date-time string (for example, `2025-07-01T00:00:00Z`).
-</ParamField>
-
-<ParamField query="lte" type="string" required>
-  End of the time range, as an ISO 8601 date-time string (for example, `2025-07-14T23:59:59Z`).
-</ParamField>
-
----
-
-## Single-site endpoints
+## Single-site analytics
 
 <Tabs>
-  <Tab title="Total requests">
+  <Tab title="Most active users">
 
-### GET /api/analytics/getTotalRequest
+### Most active users
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getTotalRequest
-```
-
-Returns the total number of requests made through the HackGATE proxy for the specified site and time range.
+`GET /api/analytics/most-active-users` ranks up to 10 researchers by request count for the selected site and time range. This feeds the **Most active users** bar chart in **Visibility**.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTotalRequest?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/most-active-users \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+In `aggregations["0"].buckets`, `key` identifies the researcher and `doc_count` is their request count. An empty bucket array means no researcher buckets were returned.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "buckets": [
+        { "key": "researcher-one", "doc_count": 142 },
+        { "key": "researcher-two", "doc_count": 31 }
+      ]
+    }
+  }
+}
 ```
 
   </Tab>
-  <Tab title="Most active users">
+  <Tab title="Total request count">
 
-### GET /api/analytics/getMostActiveUsers
+### Total request count
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getMostActiveUsers
-```
-
-Returns a ranked list of the researchers (by identity) who sent the most requests through the proxy during the specified time window.
+`GET /api/analytics/total-requests` returns the number of requests recorded for the selected site and time range. This feeds **Number of total requests** in **Visibility**.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getMostActiveUsers?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/total-requests \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
+
+Read `hits.total.value`. The response can contain an empty `hits.hits` array because this endpoint counts traffic without returning individual requests.
+
+```json
+{
+  "hits": {
+    "total": { "value": 248, "relation": "eq" },
+    "hits": []
+  }
+}
+```
+
+<Note>
+  The total can exceed the sum of the researcher ranking because the ranking returns only the highest-ranked researcher buckets.
+</Note>
 
   </Tab>
   <Tab title="Path discovery">
 
-### GET /api/analytics/getPathDiscovery
+### Path discovery
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getPathDiscovery
-```
-
-Returns the set of URL paths that researchers accessed on the target site during the time range, showing what endpoints have been explored.
+`GET /api/analytics/path-discovery` ranks up to 1,000 observed request paths by count. Use it to see which areas of your application received the most traffic. Each bucket groups requests by path.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getPathDiscovery?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/path-discovery \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
+
+Read `aggregations["0"].buckets`. Each `key` is an observed path and `doc_count` is the number of matching requests.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "buckets": [
+        { "key": "/api/users", "doc_count": 142 },
+        { "key": "/api/orders", "doc_count": 31 }
+      ]
+    }
+  }
+}
+```
+
+For counts by HTTP method, request details, or operations with zero observed requests, use [API coverage and traffic details](/api/analytics/api-coverage).
 
   </Tab>
   <Tab title="Traffic timeline">
 
-### GET /api/analytics/getTrafficTimeline
+### Traffic timeline by users
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getTrafficTimeline
-```
-
-Returns time-bucketed request counts for a single site, suitable for rendering a traffic chart over the selected period.
+`GET /api/analytics/traffic/timeline` shows when up to 10 of the most active researchers sent requests. The Admin Center sends `interval=auto` by default. When you omit `interval`, the endpoint uses an automatic histogram with hour-level or coarser buckets.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTrafficTimeline?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/timeline \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=3h"
+```
+
+Use the outer `key` for the researcher identifier. For each nested time bucket, use `key` for its start time and `["2"].value` for the request count shown in the Admin Center chart.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "meta": { "interval": "3h", "intervalMs": 10800000 },
+      "buckets": [
+        {
+          "key": "researcher-one",
+          "doc_count": 142,
+          "1": {
+            "buckets": [
+              { "key": 1796083200000, "doc_count": 12, "2": { "value": 12 } }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
 ```
 
   </Tab>
-  <Tab title="Traffic table">
+  <Tab title="Hourly traffic table">
 
-### GET /api/analytics/getTrafficTable
+### Hourly traffic table
 
-```
-GET https://api-admin.hackgate.io/api/analytics/getTrafficTable
-```
-
-Returns a tabular breakdown of traffic data for a single site, including per-user or per-path detail depending on the response shape.
+`GET /api/analytics/traffic/table` returns hourly activity for up to 10 researchers. This feeds the **Most active users** table, which shows **Name**, **Date**, and **Count** for hours with activity.
 
 ```bash
-curl "https://api-admin.hackgate.io/api/analytics/getTrafficTable?url=my-site&gte=2025-07-01T00:00:00Z&lte=2025-07-14T23:59:59Z" \
-  -H "Authorization: Bearer <token>"
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/table \
+  -H "Authorization: Bearer <token>" \
+  --data-urlencode "url=www-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
+```
+
+Under `aggregations["0"].buckets`, each researcher has a nested `["1"].buckets` array. Read each hour's `key` or `key_as_string` for its start and `doc_count` for its request count. Use the returned time or offset when exporting it. The Admin Center formats the timestamp in your browser's local time zone.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "buckets": [
+        {
+          "key": "researcher-one",
+          "doc_count": 142,
+          "1": {
+            "buckets": [
+              { "key": 1796083200000, "key_as_string": "2026-12-01T01:00:00.000+01:00", "doc_count": 12 }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
 ```
 
   </Tab>
 </Tabs>
 
----
+## Read timelines and hourly tables
 
-## Multi-site summary endpoints
+Read the outer groups from `aggregations["0"].buckets` and the time series from each group's `["1"].buckets`. A time bucket's `key` is its start in Unix milliseconds. Hourly tables, site timelines, and WAF timelines use `doc_count` as the plotted value. The user timeline uses `["2"].value`.
 
-Use these endpoints when you need aggregated traffic data across multiple HackGATE sites in a single request. Both accept a JSON body instead of query parameters.
+| Interval option | Behavior |
+|---|---|
+| `auto` | Chooses an interval that produces at most 60 time buckets over the selected range. |
+| Fixed minutes | `1m`, `5m`, `15m`, `30m` |
+| Fixed hours | `1h`, `3h`, `6h`, `12h` |
+| Fixed days | `1d`, `3d`, `7d`, `14d`, `30d` |
+
+With `interval`, send absolute ISO 8601 dates. Buckets align to fixed UTC boundaries. Read the chosen width from `aggregations["0"].meta.interval` and `aggregations["0"].meta.intervalMs`. The hourly table endpoints always use hourly buckets.
+
+<Note>
+  Manual intervals must produce at most 200 time buckets. If the range is too wide, shorten it, use a coarser interval, or choose `auto`.
+</Note>
+
+## Summarize multiple sites
+
+Both summary endpoints accept repeated `urls` values in a GET request. Supply at least one gateway hostname. The backend removes duplicates before checking that every selected site belongs to your organization.
 
 <Tabs>
   <Tab title="Summary traffic table">
 
-### POST /api/analytics/getSummaryTrafficTable
+### Summary traffic table
 
-```
-POST https://api-admin.hackgate.io/api/analytics/getSummaryTrafficTable
-```
-
-Returns a tabular traffic summary aggregated across the sites you specify.
-
-#### Body parameters
-
-<ParamField body="urls" type="string[]" required>
-  Array of `hackgatedName` values identifying the sites to include in the summary.
-</ParamField>
-
-<ParamField body="gte" type="string" required>
-  Start of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-<ParamField body="lte" type="string" required>
-  End of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-#### Example
+`GET /api/analytics/traffic/summary-table` returns nonempty hourly buckets for up to 20 researchers across the selected sites. Use it to compare researcher activity across an engagement. Each researcher bucket combines traffic across those sites.
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/analytics/getSummaryTrafficTable \
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/summary-table \
   -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "urls": ["site-alpha", "site-beta"],
-    "gte": "2025-07-01T00:00:00Z",
-    "lte": "2025-07-14T23:59:59Z"
-  }'
+  --data-urlencode "urls=www-myorg.hackgate.net" \
+  --data-urlencode "urls=api-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z"
 ```
+
+Read the researcher from the outer bucket's `key` and each hourly count from its nested `["1"].buckets`. The response uses the same fields as the single-site hourly table.
 
   </Tab>
   <Tab title="Summary timeline">
 
-### POST /api/analytics/getSummaryTimeline
+### Traffic timeline by website
 
-```
-POST https://api-admin.hackgate.io/api/analytics/getSummaryTimeline
-```
-
-Returns a time-bucketed traffic timeline aggregated across multiple sites.
-
-#### Body parameters
-
-<ParamField body="urls" type="string[]" required>
-  Array of `hackgatedName` values identifying the sites to include.
-</ParamField>
-
-<ParamField body="gte" type="string" required>
-  Start of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-<ParamField body="lte" type="string" required>
-  End of the time range as an ISO 8601 date-time string.
-</ParamField>
-
-#### Example
+`GET /api/analytics/traffic/summary-timeline` returns time buckets grouped by gateway hostname for up to 20 sites. Use it to compare request volume for individual sites on the same timeline. Without an explicit `interval`, the endpoint uses 12-hour buckets.
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/analytics/getSummaryTimeline \
+curl -G https://api-admin.hackgate.io/api/analytics/traffic/summary-timeline \
   -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "urls": ["site-alpha", "site-beta"],
-    "gte": "2025-07-01T00:00:00Z",
-    "lte": "2025-07-14T23:59:59Z"
-  }'
+  --data-urlencode "urls=www-myorg.hackgate.net" \
+  --data-urlencode "urls=api-myorg.hackgate.net" \
+  --data-urlencode "gte=2026-12-01T00:00:00Z" \
+  --data-urlencode "lte=2026-12-07T23:59:59Z" \
+  --data-urlencode "interval=auto"
+```
+
+Read the hostname from the outer bucket's `key`, the start time from each nested bucket's `key`, and the number of requests from its `doc_count`.
+
+```json
+{
+  "aggregations": {
+    "0": {
+      "meta": { "interval": "3h", "intervalMs": 10800000 },
+      "buckets": [
+        {
+          "key": "www-myorg.hackgate.net",
+          "doc_count": 142,
+          "1": {
+            "buckets": [
+              { "key": 1796083200000, "doc_count": 12 }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
 ```
 
   </Tab>
 </Tabs>
+
+## Handle errors and empty results
+
+| Result | What to check |
+|---|---|
+| `400 Bad Request` | Include the required parameters. For timelines, verify the absolute range and interval. For summaries, provide at least one `urls` value. |
+| `401 Unauthorized` | Check the Bearer token and its organization context. |
+| `404 Not Found` | Verify each gateway hostname and the organization it belongs to. |
+| `503 Service Unavailable` | For timeline requests with an explicit interval, the traffic data source may be unavailable. Retry later. |
+| Empty result | Verify the hostname and time range. An empty ranking or timeline can be expected when there is no recorded traffic for its groups. |

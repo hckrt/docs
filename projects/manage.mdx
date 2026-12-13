@@ -43,12 +43,10 @@ curl https://api-admin.hackgate.io/api/projects \
 Project updates use a full-object replacement. Include all fields you want to retain, not just the ones you are changing.
 
 ```bash
-curl -X PUT https://api-admin.hackgate.io/api/projects \
+curl -X PUT https://api-admin.hackgate.io/api/projects/PROJECT_ID \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "id": "PROJECT_ID",
-    "orgId": "ORG_ID",
     "name": "Q3 Bug Bounty 2024",
     "description": "Updated description",
     "owner": "security-team@example.com",
@@ -72,14 +70,14 @@ curl https://api-admin.hackgate.io/api/projects/PROJECT_ID \
 ### List all project items
 
 ```bash
-curl https://api-admin.hackgate.io/api/projects/getProjectItems \
+curl https://api-admin.hackgate.io/api/project-items \
   -H "Authorization: Bearer <token>"
 ```
 
 ### Get a single project item
 
 ```bash
-curl https://api-admin.hackgate.io/api/projects/getProjectItem/ITEM_ID \
+curl https://api-admin.hackgate.io/api/project-items/ITEM_ID \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -88,7 +86,7 @@ curl https://api-admin.hackgate.io/api/projects/getProjectItem/ITEM_ID \
 Provide the item name and the `projectId` of the parent project.
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/projects/createProjectItem \
+curl -X POST https://api-admin.hackgate.io/api/project-items \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"name": "Main Web Application", "projectId": "PROJECT_ID"}'
@@ -99,11 +97,10 @@ curl -X POST https://api-admin.hackgate.io/api/projects/createProjectItem \
 Use the item's `id` to set its type, access mode, and location.
 
 ```bash
-curl -X PUT https://api-admin.hackgate.io/api/projects/updateProjectItem \
+curl -X PUT https://api-admin.hackgate.io/api/project-items/ITEM_ID \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "id": "ITEM_ID",
     "name": "API Endpoints",
     "type": "API",
     "accessType": "authenticated",
@@ -112,5 +109,5 @@ curl -X PUT https://api-admin.hackgate.io/api/projects/updateProjectItem \
 ```
 
 <Note>
-  Project item updates replace the item's editable fields (`name`, `type`, `accessType`, `location`). The `projectId` and `orgId` are not modified by item updates.
+  Include the editable fields you want to retain. To move the item, include the `projectId` of another project in the same organization.
 </Note>

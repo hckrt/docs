@@ -1,77 +1,62 @@
 ---
-title: "Control researcher access with the hacker allowlist"
-description: "Restrict your HackGATE test environment to approved researcher emails or open it to all verified users using the hacker allowlist feature."
+title: "Control researcher access with a site allowlist"
+description: "Require sign-in and limit a web instance to researchers on your allowlist."
 ---
 
-HackGATE gives you two modes for controlling which researchers can connect to your site. You can open the environment to any researcher, or maintain a custom allowlist of approved emails.
+In the Admin Center, go to **Web instances**, select your site, and open **Allowed ethical hackers** under **Testing setup**.
 
 ## Access modes
 
-**Open access** (default): any researcher can connect to your site. You do not need to manage individual emails.
+| Mode | Researcher experience |
+|---|---|
+| **No sign-in required** | HackGATE does not require the researcher to sign in to reach the gateway. Your origin can still require application credentials. |
+| **Sign-in required** | Researchers sign in with an email address on your custom list. The proxy denies access to users outside the list. |
 
-**Custom allowlist**: only researchers whose email addresses you have explicitly added can connect. All other authenticated users are blocked at the proxy.
+## Build and enable the allowlist
 
-## Switch between modes
+1. Click **Edit** beside **Allowed ethical hackers** to open the roster.
+2. Enter each approved researcher's email address. Use the address they will sign in with. Review the saved entries before enabling the list.
+3. Turn on **Custom List** and click **Save**.
+4. Verify that the site shows **Sign-in required** before sharing the gateway URL.
 
-Use the `allowedHackerType` endpoint to toggle the mode for a site. Set `allowedHackerType` to `true` to enable the custom allowlist, or `false` to return to open access.
+Use the roster to remove an individual researcher when their access ends. To return to open access, turn off **Custom List** and click **Save**. This retains the roster for future use.
+
+If a researcher cannot connect, check that the site is [active](/sites/enable-disable), that they are using the gateway URL, and that their sign-in email matches the roster. Share any separate [testing credentials](/sites/credentials-instructions) needed to sign in to the application itself.
+
+For automation, see [Manage the researcher allowlist](/api/sites/hackers). [Private VPN grants](/access/private-vpn#grant-researcher-access) are managed separately.
 
 ```bash
-# Enable custom allowlist
-curl -X POST https://api-admin.hackgate.io/api/sites/allowedHackerType \
+# Enable the custom allowlist
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/hacker-access-policy \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"id": "SITE_ID", "allowedHackerType": true}'
+  -d '{"useCustomList": true}'
 ```
 
 ```bash
 # Switch back to open access
-curl -X POST https://api-admin.hackgate.io/api/sites/allowedHackerType \
+curl -X PUT https://api-admin.hackgate.io/api/sites/SITE_ID/hacker-access-policy \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"id": "SITE_ID", "allowedHackerType": false}'
+  -d '{"useCustomList": false}'
 ```
 
-## Add a researcher to the allowlist
-
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/sites/addHacker \
+# Add a researcher to the allowlist
+curl -X POST https://api-admin.hackgate.io/api/sites/SITE_ID/hackers \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"siteId": "SITE_ID", "email": "researcher@example.com"}'
+  -d '{"email": "researcher@example.com"}'
 ```
 
-The response returns the updated list of all researchers currently on the allowlist for the site.
-
-## View the current allowlist
-
 ```bash
-curl https://api-admin.hackgate.io/api/sites/getHackers/SITE_ID \
+# View the current allowlist
+curl https://api-admin.hackgate.io/api/sites/SITE_ID/hackers \
   -H "Authorization: Bearer <token>"
 ```
 
-**Response:**
-
-```json
-[
-  {
-    "id": "HACKER_ENTRY_ID",
-    "email": "researcher@example.com",
-    "siteId": "SITE_ID"
-  }
-]
-```
-
-## Remove a researcher
-
-Use the `id` from the allowlist entry (returned by the `getHackers` endpoint) together with the researcher's email and site ID.
-
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/sites/removeHacker \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{"id": "HACKER_ENTRY_ID", "siteId": "SITE_ID", "email": "researcher@example.com"}'
+# Remove a researcher using the entry ID from the allowlist
+curl -X DELETE https://api-admin.hackgate.io/api/sites/SITE_ID/hackers/HACKER_ENTRY_ID \
+  -H "Authorization: Bearer <token>"
 ```
-
-<Note>
-  Custom allowlist mode requires researchers to authenticate with their registered email address. If you attempt to add a researcher who is already on the allowlist, the API returns a `400` error.
-</Note>

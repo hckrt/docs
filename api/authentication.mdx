@@ -1,6 +1,6 @@
 ---
-title: "API authentication — tokens and API keys"
-description: "Pass a Clerk JWT or organization API key as a Bearer token on every request. All HackGATE API endpoints require authentication with org context."
+title: "Admin API authentication"
+description: "Authenticate with a Clerk session token or an organization API key."
 ---
 
 Every request to the HackGATE API must include a valid token in the `Authorization` header using the Bearer scheme:
@@ -13,15 +13,15 @@ The API supports two token types and automatically detects which one you are usi
 
 ## Token types
 
-**Clerk JWT** (prefix: `eyJ...`) — A short-lived JWT issued by your Admin Center browser session. Use this for interactive access, ad-hoc requests from your terminal, or testing.
+**Clerk session token** is a short-lived JWT. Select your organization before requesting the token. Use a session token for [profile operations](/api/account) and [API definition uploads](/api/sites/openapi-schema).
 
-**Organization API key** (prefix: `ak_live_...`) — A long-lived token scoped to your organization. Use this for CI/CD pipelines, automation scripts, and any non-interactive workflow where a browser session is not available. Generate API keys in the Admin Center under **Settings > API Keys**.
+**Clerk organization API key** is a key with an `ak_` prefix issued for your organization. Use it for supported organization operations in scripts and integrations.
 
 ## Request examples
 
 <Tabs>
   <Tab title="Clerk JWT">
-    Retrieve your JWT from the Admin Center session (available in your browser's local storage or via the Clerk SDK). Pass it as a Bearer token:
+    Obtain a session token through the Clerk SDK and pass it as a Bearer token:
 
     ```bash
     curl https://api-admin.hackgate.io/api/sites \
@@ -38,7 +38,7 @@ The API supports two token types and automatically detects which one you are usi
       -H "Authorization: Bearer ak_live_XXXXXXXXXXXX"
     ```
 
-    API keys do not expire automatically. Rotate or revoke them in **Settings > API Keys** if they are compromised.
+    Clerk can expire or revoke keys. Replace a key if it is compromised.
   </Tab>
 </Tabs>
 
@@ -46,9 +46,9 @@ The API supports two token types and automatically detects which one you are usi
 
 | Error | Cause |
 |-------|-------|
-| `401 Unauthorized: "Missing organization context."` | Your token does not carry an org ID. Make sure you are using an org-scoped token — either a Clerk JWT from an active org session or an API key generated under the correct organization. |
+| `401 Unauthorized: "Missing organization context."` | Select an organization and get a new Clerk session token, or use a Clerk API key issued for that organization. |
 | `401 Unauthorized` (generic) | Your token is expired, invalid, revoked, or missing from the request. |
 
 <Warning>
-  Never expose your API keys in client-side code, public repositories, or anywhere that could be accessed by unauthorized parties. Treat your `ak_live_` key like a password. If a key is compromised, revoke it immediately in **Settings > API Keys** and generate a new one.
+  Keep API keys out of client-side code and public repositories. Revoke a compromised key and issue a replacement.
 </Warning>

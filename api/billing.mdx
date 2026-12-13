@@ -1,9 +1,9 @@
 ---
 title: "Billing API — get and update billing information"
-description: "GET and POST /api/billing retrieve and update your organization's billing details including business name, VAT, address, and billing email."
+description: "Read and update your organization's billing details with GET and PUT /api/billing."
 ---
 
-The billing endpoints let you read and update the billing profile attached to your organization. This profile is used for invoicing and must be accurate for VAT compliance. Use `GET /api/billing` to retrieve the current record and `POST /api/billing` to update it.
+Use `GET /api/billing` to retrieve the current billing profile and `PUT /api/billing` to create or update it.
 
 ## Get billing details
 
@@ -83,10 +83,10 @@ curl https://api-admin.hackgate.io/api/billing \
 ## Update billing details
 
 ```
-POST https://api-admin.hackgate.io/api/billing
+PUT https://api-admin.hackgate.io/api/billing
 ```
 
-Replaces the billing profile for your organization. Send all fields — any field you omit will be cleared.
+Send the full billing profile, including the values you want to keep.
 
 ### Request
 
@@ -138,12 +138,12 @@ Replaces the billing profile for your organization. Send all fields — any fiel
 
 ### Response
 
-Returns `200 OK` on success. The response body may be empty.
+Returns the submitted billing profile with `201 Created` for the first write or `200 OK` for an update.
 
 ### Example
 
 ```bash
-curl -X POST https://api-admin.hackgate.io/api/billing \
+curl -X PUT https://api-admin.hackgate.io/api/billing \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{

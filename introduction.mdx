@@ -17,7 +17,7 @@ This means you can run an active bug bounty or penetration testing program witho
 
 **Organizations** provide the team context for your sites. All sites, members, and API keys belong to an organization. Your API tokens carry your organization identity in every request.
 
-**Hacker allowlists** let you restrict which researchers can access a site. You can open a site to all verified HackGATE users, or maintain an explicit list of approved email addresses.
+**Hacker allowlists** let you require sign-in and restrict site access to approved email addresses. Set the access policy on each web instance before sharing its gateway URL.
 
 **Projects** let you group related sites together — useful for organizing a multi-scope bug bounty program or tracking multiple test environments for a single product.
 
@@ -26,6 +26,13 @@ This means you can run an active bug bounty or penetration testing program witho
 ## Explore the docs
 
 <CardGroup cols={2}>
+  <Card title="Private VPN environments" icon="lock" href="/access/private-vpn">
+    Manage private targets and time-limited researcher access.
+  </Card>
+
+  <Card title="Forward proxy gateways" icon="globe" href="/access/proxy-gateways">
+    Manage proxy credentials, destination policies, and traffic history.
+  </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
     Create your first HackGATE site and share a test environment with researchers in under five minutes.
   </Card>
